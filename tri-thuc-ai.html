@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tri thức AI · Second Brain</title>
+<link rel="stylesheet" href="sb-kit.css">
+</head>
+<body>
+<h1>Tri thức AI</h1>
+<p class="sb-sub">Skill và tài liệu kiến thức đọc thẳng từ ổ D. Nội dung hiện bên dưới là <b>chữ thật trích từ file</b>, không phải mô tả.</p>
+
+<div class="sb-bar" id="bar"></div>
+<div id="out"><div class="sb-empty"><b>Đang tải…</b></div></div>
+
+<script src="sb-kit.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+let ALL = [], loc = 'all', q = '';
+
+// Nhóm được coi là tri thức: kho skill AI và tài liệu kiến thức.
+const LA_TRI_THUC = f => /^(06_AI|05_KNOWLEDGE|04_TEMPLATES)/.test(String(f.folder || ''));
+
+function ve() {
+  let ds = ALL.filter(f => loc === 'all' || f.folder.startsWith(loc));
+  if (q) {
+    const t = q.toLowerCase();
+    ds = ds.filter(f => (f.name + ' ' + f.project + ' ' + SB.ghepText(f)).toLowerCase().includes(t));
+  }
+  if (!ds.length) {
+    $('#out').innerHTML = SB.trong('Không có tài liệu nào khớp',
+      ALL.length ? 'Thử bỏ bớt từ khoá hoặc chọn lại nhóm.' :
+      'Chưa tải được danh mục. Kiểm tra token kết nối ở trang chính, rồi chạy đồng bộ từ máy.');
+    return;
+  }
+  $('#out').innerHTML = '<div class="sb-grid">' + ds.map(f => {
+    const noi = SB.ghepText(f).trim();
+    return `<div class="sb-card">
+      <h3>${SB.esc(f.name)}</h3>
+      <div class="sb-meta">
+        <span class="sb-tag">${SB.esc(f.project)}</span>
+        <span class="sb-tag">${SB.esc(f.folder)}</span>
+        <span class="sb-tag">${SB.esc(f.type)}</span>
+        ${f.kind === 'raw' ? '<span class="sb-tag warn">bản thô</span>' : ''}
+        ${noi ? '<span class="sb-tag ok">có nội dung</span>' : '<span class="sb-tag">chưa trích được chữ</span>'}
+      </div>
+      <div class="sb-body">${noi ? SB.esc(noi.slice(0, 2600)) + (noi.length > 2600 ? '\n\n… còn ' + (noi.length - 2600).toLocaleString('vi-VN') + ' ký tự. Mở file trên máy để đọc hết.' : '') : 'Tệp này không có chữ để trích (ảnh, video hoặc tệp nén).'}</div>
+    </div>`;
+  }).join('') + '</div>';
+}
+
+function veBar() {
+  const nhom = {};
+  ALL.forEach(f => { const k = f.folder.split('_')[0] + '_' + f.folder.split('_').slice(1).join('_'); nhom[k] = (nhom[k] || 0) + 1; });
+  const keys = Object.keys(nhom).sort();
+  $('#bar').innerHTML =
+    `<input class="sb-in" id="q" style="max-width:300px" placeholder="Tìm trong tên và nội dung…">` +
+    `<button class="sb-btn ${loc === 'all' ? 'on' : ''}" data-f="all">Tất cả · ${ALL.length}</button>` +
+    keys.map(k => `<button class="sb-btn ${loc === k ? 'on' : ''}" data-f="${SB.esc(k)}">${SB.esc(k)} · ${nhom[k]}</button>`).join('');
+  $('#q').value = q;
+  $('#q').oninput = e => { q = e.target.value; ve(); };
+  document.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { loc = b.dataset.f; veBar(); ve(); });
+}
+
+SB.ensureDocs().then(d => {
+  ALL = d.filter(LA_TRI_THUC);
+  if (!d.length) {
+    $('#out').innerHTML = SB.trong('Chưa tải được danh mục tài liệu',
+      'Mở trang chính, bấm chip 🔑 nhập token kết nối. Nếu đã có token thì chạy file đồng bộ trên máy để đẩy danh mục lên.');
+    return;
+  }
+  veBar(); ve();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Đo lường và báo cáo · Second Brain</title>
+<link rel="stylesheet" href="sb-kit.css">
+</head>
+<body>
+<h1>Đo lường và báo cáo</h1>
+<p class="sb-sub">Chỉ hiện con số <b>đếm được thật</b> từ dữ liệu đang có. Chỗ nào chưa có nguồn thì ghi thẳng "chưa có", không dựng số thay thế.</p>
+<div id="out"><div class="sb-empty"><b>Đang tải…</b></div></div>
+
+<script src="sb-kit.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+
+function o(i, b, s) {
+  return `<div class="c"><i>${SB.esc(i)}</i><b>${SB.esc(b)}</b>${s ? `<small>${SB.esc(s)}</small>` : ''}</div>`;
+}
+
+function bang(tieuDe, cot, dong) {
+  if (!dong.length) return '';
+  return `<div class="sb-card" style="margin-bottom:14px"><h3>${SB.esc(tieuDe)}</h3>
+    <table class="sb-table"><thead><tr>${cot.map(c => `<th>${SB.esc(c)}</th>`).join('')}</tr></thead>
+    <tbody>${dong.map(r => `<tr>${r.map(c => `<td>${SB.esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+
+SB.ensureDocs().then(d => {
+  if (!d.length) {
+    $('#out').innerHTML = SB.trong('Chưa có dữ liệu để đo',
+      'Danh mục tài liệu đang trống. Nhập token ở trang chính rồi chạy file đồng bộ trên máy.');
+    return;
+  }
+
+  const coChu = d.filter(f => SB.ghepText(f).trim()).length;
+  const rieng = d.filter(f => String(f.rieng) === '1').length;
+  const tho = d.filter(f => f.kind === 'raw').length;
+  const hub = {}, nhom = {}, loai = {};
+  let kyTu = 0;
+  d.forEach(f => {
+    hub[f.project] = (hub[f.project] || 0) + 1;
+    nhom[f.folder] = (nhom[f.folder] || 0) + 1;
+    loai[f.type] = (loai[f.type] || 0) + 1;
+    kyTu += SB.ghepText(f).length;
+  });
+  const moiNhat = d.map(f => String(f.updated || '')).filter(Boolean).sort().pop() || '—';
+
+  const sapXep = ob => Object.entries(ob).sort((a, b) => b[1] - a[1]);
+
+  $('#out').innerHTML =
+    `<div class="sb-stat">
+      ${o('TÀI LIỆU', d.length.toLocaleString('vi-VN'), 'trong danh mục')}
+      ${o('ĐỌC ĐƯỢC CHỮ', coChu.toLocaleString('vi-VN'), kyTu.toLocaleString('vi-VN') + ' ký tự')}
+      ${o('RIÊNG TƯ', rieng.toLocaleString('vi-VN'), 'chỉ xem được trong máy')}
+      ${o('BẢN THÔ', tho.toLocaleString('vi-VN'), 'nháp, chưa phân loại')}
+      ${o('HUB DỰ ÁN', Object.keys(hub).length, '')}
+      ${o('FILE MỚI NHẤT', moiNhat, 'ngày sửa gần nhất')}
+    </div>
+
+    <div class="sb-note">Sáu con số trên là thứ duy nhất hiện đếm được thật. Doanh thu, chi phí, đơn hàng, khách hàng <b>chưa có nguồn dữ liệu</b> nên trang này không hiện — thà trống còn hơn hiện số sai.</div>
+
+    ${bang('Theo hub dự án', ['Hub', 'Tài liệu', 'Có chữ', 'Riêng tư'],
+      sapXep(hub).map(([k, v]) => [k, v,
+        d.filter(f => f.project === k && SB.ghepText(f).trim()).length,
+        d.filter(f => f.project === k && String(f.rieng) === '1').length]))}
+
+    ${bang('Theo nhóm thư mục', ['Nhóm', 'Tài liệu'], sapXep(nhom).map(([k, v]) => [k, v]))}
+
+    ${bang('Theo loại tệp', ['Loại', 'Số lượng'], sapXep(loai).map(([k, v]) => [k, v]))}`;
+});
+</script>
+</body>
+</html>

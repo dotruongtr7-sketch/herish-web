@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nội dung · Second Brain</title>
+<link rel="stylesheet" href="sb-kit.css">
+<style>
+.cot{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:11px}
+.lan{background:#0a1631;border:1px solid #22395f;border-radius:11px;padding:12px;min-height:170px}
+.lan > i{display:block;font-style:normal;font-size:10px;letter-spacing:.07em;margin-bottom:9px;color:var(--c,#8aa4cc)}
+.the{background:#060f24;border:1px solid #16294a;border-left:2px solid var(--c,#5b7499);border-radius:0 8px 8px 0;
+  padding:8px 10px;margin-bottom:7px;font-size:11.5px;line-height:1.55;color:#c3d6f2}
+.the b{display:block;font-weight:600;color:#e8f0ff;margin-bottom:3px;word-break:break-word}
+.the small{color:#5b7499;font-size:10px}
+.dieu{display:flex;gap:5px;margin-top:6px}
+.dieu button{background:#12264a;border:1px solid #22395f;color:#8aa4cc;border-radius:5px;
+  padding:3px 7px;font-size:10px;cursor:pointer;font-family:inherit}
+.dieu button:hover{border-color:#9d6aff;color:#e8f0ff}
+.them{width:100%;background:none;border:1px dashed #22395f;color:#5b7499;border-radius:7px;
+  padding:6px;font-size:11px;cursor:pointer;font-family:inherit}
+.them:hover{border-color:#9d6aff;color:#9d6aff}
+</style>
+</head>
+<body>
+<h1>Nội dung</h1>
+<p class="sb-sub">Guồng bài: nháp → chờ duyệt → đã đăng → đã ghi số. Mỗi bài tự Anh thêm, tự Anh chuyển bước.</p>
+
+<div class="sb-note">Bước cuối <b>"Đã ghi số"</b> là nơi điền kết quả thật sau khi đăng. Chưa điền thì để trống — đừng đoán.</div>
+
+<div id="tt"></div>
+<div class="sb-bar" id="bar" style="display:none">
+  <button class="sb-btn primary" id="moi">＋ Bài mới</button>
+  <span class="sb-sum" id="dem"></span>
+  <span style="flex:1"></span>
+  <button class="sb-btn" id="luu">Lưu lên Sheet</button>
+  <span class="sb-sum" id="st"></span>
+</div>
+<div class="cot" id="cot"></div>
+
+<script src="sb-kit.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const LAN = [
+  { id: 'nhap',  ten: 'Nháp',        c: '#8aa4cc' },
+  { id: 'duyet', ten: 'Chờ duyệt',   c: '#f0b05d' },
+  { id: 'dang',  ten: 'Đã đăng',     c: '#4eacff' },
+  { id: 'so',    ten: 'Đã ghi số',   c: '#19d2b9' },
+];
+let BAI = [];
+
+function ve() {
+  $('#dem').textContent = BAI.length ? BAI.length + ' bài' : 'Chưa có bài nào';
+  $('#cot').innerHTML = LAN.map((l, li) => {
+    const ds = BAI.filter(b => b.lan === l.id);
+    return `<div class="lan" style="--c:${l.c}"><i>${l.ten} · ${ds.length}</i>
+      ${ds.map(b => `<div class="the" style="--c:${l.c}">
+        <b>${SB.esc(b.title)}</b>
+        ${b.note ? `<small>${SB.esc(b.note)}</small>` : ''}
+        <div class="dieu">
+          ${li > 0 ? `<button data-m="${b.id}|-1">←</button>` : ''}
+          ${li < LAN.length - 1 ? `<button data-m="${b.id}|1">→</button>` : ''}
+          <button data-e="${b.id}">sửa</button>
+          <button data-d="${b.id}">xoá</button>
+        </div></div>`).join('')}
+      ${li === 0 ? '<button class="them" id="themNhap">＋ thêm nháp</button>' : ''}
+    </div>`;
+  }).join('');
+
+  document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => {
+    const [id, dr] = b.dataset.m.split('|');
+    const x = BAI.find(v => v.id === id);
+    const i = LAN.findIndex(l => l.id === x.lan) + (+dr);
+    if (LAN[i]) { x.lan = LAN[i].id; ve(); nhac(); }
+  });
+  document.querySelectorAll('[data-e]').forEach(b => b.onclick = () => {
+    const x = BAI.find(v => v.id === b.dataset.e);
+    const t = prompt('Tiêu đề bài:', x.title); if (t === null) return;
+    const n = prompt('Ghi chú / kết quả thật (để trống nếu chưa có):', x.note || '');
+    x.title = t.trim() || x.title; x.note = (n || '').trim(); ve(); nhac();
+  });
+  document.querySelectorAll('[data-d]').forEach(b => b.onclick = () => {
+    if (!confirm('Xoá bài này?')) return;
+    BAI = BAI.filter(v => v.id !== b.dataset.d); ve(); nhac();
+  });
+  const tn = $('#themNhap'); if (tn) tn.onclick = themBai;
+}
+
+function themBai() {
+  const t = prompt('Tiêu đề bài mới:');
+  if (!t || !t.trim()) return;
+  BAI.push({ id: 'b' + Date.now().toString(36), title: t.trim(), note: '', lan: 'nhap' });
+  ve(); nhac();
+}
+function nhac(){ $('#st').textContent = 'Có thay đổi chưa lưu'; }
+
+if (!SB.token()) {
+  $('#tt').innerHTML = SB.trong('Chưa kết nối Google Sheet',
+    'Mở trang chính, bấm chip 🔑 ở góc phải để nhập token.');
+} else {
+  SB.loadState('content').then(d => {
+    BAI = Array.isArray(d) ? d : [];
+    $('#bar').style.display = '';
+    $('#st').textContent = BAI.length ? 'Đã tải' : '';
+    ve();
+  });
+}
+
+$('#moi').onclick = themBai;
+$('#luu').onclick = () => {
+  $('#luu').disabled = true; $('#st').textContent = 'Đang lưu…';
+  SB.saveState('content', BAI)
+    .then(r => { $('#st').textContent = (r && r.ok) ? 'Đã lưu' : 'Lỗi: ' + ((r && r.error) || 'không rõ'); })
+    .catch(e => { $('#st').textContent = 'Lỗi: ' + e.message; })
+    .then(() => { $('#luu').disabled = false; });
+};
+</script>
+</body>
+</html>

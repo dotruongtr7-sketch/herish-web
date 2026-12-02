@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kế hoạch và lịch · Second Brain</title>
+<link rel="stylesheet" href="sb-kit.css">
+<style>
+.tuan{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.ngay{background:#0a1631;border:1px solid #22395f;border-radius:10px;padding:11px;min-height:150px}
+.ngay.hom-nay{border-color:#9d6aff;box-shadow:0 0 0 1px #9d6aff40}
+.ngay > i{display:block;font-style:normal;font-size:10px;letter-spacing:.07em;color:#8aa4cc;margin-bottom:8px}
+.ngay.hom-nay > i{color:#c4b5fd}
+.viec{display:flex;gap:6px;align-items:flex-start;font-size:11.5px;line-height:1.55;padding:6px 7px;
+  background:#060f24;border:1px solid #16294a;border-radius:7px;margin-bottom:5px;color:#c3d6f2}
+.viec button{background:none;border:0;color:#5b7499;cursor:pointer;font-size:14px;line-height:1;padding:0 2px}
+.viec button:hover{color:#f0556e}
+.viec span{flex:1;word-break:break-word}
+.them{width:100%;background:none;border:1px dashed #22395f;color:#5b7499;border-radius:7px;
+  padding:6px;font-size:11px;cursor:pointer;font-family:inherit}
+.them:hover{border-color:#9d6aff;color:#9d6aff}
+</style>
+</head>
+<body>
+<h1>Kế hoạch và lịch</h1>
+<p class="sb-sub">Kế hoạch tuần do Anh tự đặt. Không có việc nào được sinh tự động — chưa có gì ở đây nghĩa là tuần này Anh chưa lên kế hoạch.</p>
+<div id="tt"></div>
+<div class="sb-bar" id="bar" style="display:none">
+  <button class="sb-btn" id="truoc">← Tuần trước</button>
+  <button class="sb-btn" id="nay">Tuần này</button>
+  <button class="sb-btn" id="sau">Tuần sau →</button>
+  <span class="sb-sum" id="nhan"></span>
+  <span style="flex:1"></span>
+  <button class="sb-btn primary" id="luu">Lưu lên Sheet</button>
+  <span class="sb-sum" id="st"></span>
+</div>
+<div class="tuan" id="tuan"></div>
+
+<script src="sb-kit.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const TEN = ['Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy','Chủ nhật'];
+let DATA = {}, lech = 0;
+
+// Thứ Hai của tuần, lệch theo số tuần
+function dauTuan(l) {
+  const d = new Date(); d.setHours(0,0,0,0);
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7) + l * 7);
+  return d;
+}
+const key = d => d.toISOString().slice(0, 10);
+const dmy = d => String(d.getDate()).padStart(2,'0') + '/' + String(d.getMonth()+1).padStart(2,'0');
+
+function ve() {
+  const d0 = dauTuan(lech);
+  $('#nhan').textContent = 'Tuần ' + dmy(d0) + ' – ' + dmy(new Date(d0.getTime() + 6*864e5)) +
+    (lech === 0 ? ' (tuần này)' : '');
+  const homNay = key(new Date(new Date().setHours(0,0,0,0)));
+  $('#tuan').innerHTML = TEN.map((t, i) => {
+    const d = new Date(d0.getTime() + i*864e5), k = key(d);
+    const ds = DATA[k] || [];
+    return `<div class="ngay ${k === homNay ? 'hom-nay' : ''}">
+      <i>${t} · ${dmy(d)}</i>
+      ${ds.map((v, j) => `<div class="viec"><span>${SB.esc(v)}</span><button data-x="${k}|${j}" title="Xoá">×</button></div>`).join('')}
+      <button class="them" data-a="${k}">＋ thêm việc</button>
+    </div>`;
+  }).join('');
+
+  document.querySelectorAll('[data-a]').forEach(b => b.onclick = () => {
+    const v = prompt('Việc cần làm ' + b.dataset.a.split('-').reverse().join('/') + ':');
+    if (v && v.trim()) { (DATA[b.dataset.a] = DATA[b.dataset.a] || []).push(v.trim()); ve(); nhacLuu(); }
+  });
+  document.querySelectorAll('[data-x]').forEach(b => b.onclick = () => {
+    const [k, j] = b.dataset.x.split('|');
+    DATA[k].splice(+j, 1); if (!DATA[k].length) delete DATA[k];
+    ve(); nhacLuu();
+  });
+}
+
+function nhacLuu(){ $('#st').textContent = 'Có thay đổi chưa lưu'; }
+
+if (!SB.token()) {
+  $('#tt').innerHTML = SB.trong('Chưa kết nối Google Sheet',
+    'Mở trang chính, bấm chip 🔑 ở góc phải để nhập token.');
+} else {
+  SB.loadState('plan').then(d => {
+    DATA = d || {};
+    $('#bar').style.display = '';
+    const n = Object.values(DATA).reduce((s, a) => s + a.length, 0);
+    $('#st').textContent = n ? n + ' việc đã lưu' : 'Chưa có việc nào';
+    ve();
+  });
+}
+
+$('#truoc').onclick = () => { lech--; ve(); };
+$('#sau').onclick = () => { lech++; ve(); };
+$('#nay').onclick = () => { lech = 0; ve(); };
+$('#luu').onclick = () => {
+  $('#luu').disabled = true; $('#st').textContent = 'Đang lưu…';
+  SB.saveState('plan', DATA)
+    .then(r => { $('#st').textContent = (r && r.ok) ? 'Đã lưu' : 'Lỗi: ' + ((r && r.error) || 'không rõ'); })
+    .catch(e => { $('#st').textContent = 'Lỗi: ' + e.message; })
+    .then(() => { $('#luu').disabled = false; });
+};
+</script>
+</body>
+</html>

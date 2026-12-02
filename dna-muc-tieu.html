@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DNA và mục tiêu · Second Brain</title>
+<link rel="stylesheet" href="sb-kit.css">
+</head>
+<body>
+<h1>DNA và mục tiêu</h1>
+<p class="sb-sub">Nơi Anh tự viết. Đây là thứ mọi việc khác đọc trước khi làm — để nội dung, kế hoạch, báo cáo đều nói cùng một giọng.</p>
+
+<div class="sb-note">Trang này bắt đầu <b>trống hoàn toàn</b>. Em không điền sẵn chữ mẫu nào, vì DNA mà bịa thì còn tệ hơn là để trống.</div>
+
+<div id="tt"></div>
+<form id="f" style="display:none">
+  <label class="sb-lab" for="x1">Mình là ai</label>
+  <textarea class="sb-in" id="x1" placeholder="Một đoạn ngắn: Anh là ai, làm gì, cho ai."></textarea>
+
+  <label class="sb-lab" for="x2">Khách của mình là ai</label>
+  <textarea class="sb-in" id="x2" placeholder="Người thật, nỗi đau thật. Dùng lời họ nói, đừng tưởng tượng."></textarea>
+
+  <label class="sb-lab" for="x3">Giọng nói thương hiệu</label>
+  <textarea class="sb-in" id="x3" placeholder="Xưng hô thế nào, được nói gì, tuyệt đối tránh gì."></textarea>
+
+  <label class="sb-lab" for="x4">Lằn ranh — thứ không bao giờ làm</label>
+  <textarea class="sb-in" id="x4" placeholder="Ví dụ: không bịa số, không hứa điều sản phẩm không làm được, không nhắn dồn khách."></textarea>
+  <div class="sb-hint">Phần này quan trọng nhất. Mọi thứ tự động sinh ra sau này đều phải tôn trọng nó.</div>
+
+  <label class="sb-lab" for="x5">Mục tiêu quý này</label>
+  <textarea class="sb-in" id="x5" placeholder="Con số cụ thể và mốc thời gian. Ví dụ: CERISH đạt 300 đơn/tháng trước 31/03."></textarea>
+
+  <div class="sb-bar" style="margin-top:18px">
+    <button type="submit" class="sb-btn primary" id="btn">Lưu lên Sheet</button>
+    <span class="sb-sum" id="st"></span>
+  </div>
+</form>
+
+<script src="sb-kit.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const F = ['x1','x2','x3','x4','x5'];
+
+if (!SB.token()) {
+  $('#tt').innerHTML = SB.trong('Chưa kết nối Google Sheet',
+    'Mở trang chính, bấm chip 🔑 ở góc phải để nhập token. Chưa có token thì không lưu được.');
+} else {
+  SB.loadState('dna').then(d => {
+    $('#f').style.display = '';
+    if (d) F.forEach(k => { if (d[k]) $('#' + k).value = d[k]; });
+    const co = d && F.some(k => (d[k] || '').trim());
+    $('#st').textContent = co ? 'Đã có nội dung, sửa rồi bấm Lưu.' : 'Chưa có gì. Viết được tới đâu lưu tới đó.';
+  });
+}
+
+$('#f').onsubmit = e => {
+  e.preventDefault();
+  const o = {}; F.forEach(k => o[k] = $('#' + k).value.trim());
+  o.capNhat = new Date().toISOString().slice(0, 16).replace('T', ' ');
+  $('#btn').disabled = true; $('#st').textContent = 'Đang lưu…';
+  SB.saveState('dna', o)
+    .then(r => { $('#st').textContent = (r && r.ok) ? 'Đã lưu lúc ' + o.capNhat : 'Lỗi: ' + ((r && r.error) || 'không rõ'); })
+    .catch(err => { $('#st').textContent = 'Lỗi: ' + err.message; })
+    .then(() => { $('#btn').disabled = false; });
+};
+</script>
+</body>
+</html>

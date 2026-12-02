@@ -1,0 +1,44 @@
+/* Giao diện dùng chung cho các trang con Second Brain. Tông khớp với trang chính. */
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Segoe UI",system-ui,sans-serif;background:#060c20;color:#e8f0ff;padding:18px;font-size:13px}
+h1{font-size:19px;font-weight:600;letter-spacing:-.02em}
+.sb-sub{color:#8aa4cc;font-size:11.5px;margin:4px 0 16px;line-height:1.65}
+.sb-bar{display:flex;gap:8px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
+.sb-btn{background:#12264a;border:1px solid #22395f;color:#e8f0ff;border-radius:8px;padding:8px 13px;font-size:12px;cursor:pointer;font-family:inherit}
+.sb-btn:hover{border-color:#9d6aff}
+.sb-btn.on{background:#9d6aff;border-color:#9d6aff;color:#fff;font-weight:600}
+.sb-btn.primary{background:#9d6aff;border-color:#9d6aff;color:#fff;font-weight:600}
+.sb-btn:disabled{opacity:.5;cursor:default}
+.sb-sum{font-size:11.5px;color:#8aa4cc}
+.sb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.sb-card{background:#0a1631;border:1px solid #22395f;border-radius:12px;padding:14px}
+.sb-card h3{font-size:13.5px;font-weight:600;margin-bottom:7px;line-height:1.4;word-break:break-word}
+.sb-meta{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:9px}
+.sb-tag{font-size:9.5px;background:#17305c;color:#8aa4cc;padding:3px 8px;border-radius:11px}
+.sb-tag.warn{background:#2a1a06;color:#f0b05d}
+.sb-tag.ok{background:#07291f;color:#19d2b9}
+.sb-body{font-size:11.5px;line-height:1.7;color:#a8bedd;white-space:pre-wrap;word-break:break-word;
+  max-height:190px;overflow:auto;background:#060f24;border:1px solid #16294a;border-radius:8px;padding:9px 11px}
+.sb-empty{text-align:center;padding:50px 20px;color:#5b7499;background:#0a1631;border:1px dashed #22395f;border-radius:12px}
+.sb-empty b{display:block;font-size:14px;color:#8aa4cc;margin-bottom:6px;font-weight:600}
+.sb-empty p{font-size:11.5px;line-height:1.7;max-width:460px;margin:0 auto}
+.sb-stat{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-bottom:16px}
+.sb-stat .c{background:#0a1631;border:1px solid #22395f;border-radius:10px;padding:12px 14px}
+.sb-stat .c i{display:block;font-style:normal;font-size:10px;color:#8aa4cc;letter-spacing:.06em;margin-bottom:5px}
+.sb-stat .c b{font-size:21px;font-weight:600;letter-spacing:-.02em}
+.sb-stat .c small{display:block;font-size:10px;color:#5b7499;margin-top:3px}
+.sb-table{width:100%;border-collapse:collapse;font-size:12px}
+.sb-table th{text-align:left;font-size:10px;letter-spacing:.07em;color:#8aa4cc;font-weight:600;
+  padding:8px 10px;border-bottom:1px solid #22395f}
+.sb-table td{padding:8px 10px;border-bottom:1px solid #13244180;color:#c3d6f2}
+.sb-table tr:hover td{background:#0e1d3c}
+.sb-in{width:100%;background:#060f24;border:1px solid #22395f;color:#e8f0ff;border-radius:8px;
+  padding:9px 11px;font-size:12.5px;font-family:inherit;line-height:1.7}
+.sb-in:focus{outline:none;border-color:#9d6aff}
+textarea.sb-in{min-height:110px;resize:vertical}
+.sb-lab{display:block;font-size:11px;color:#8aa4cc;margin:14px 0 5px;letter-spacing:.04em}
+.sb-hint{font-size:10.5px;color:#5b7499;margin-top:4px;line-height:1.6}
+.sb-note{padding:9px 11px;background:#1a1206;border-left:2px solid #f0b05d;border-radius:0 6px 6px 0;
+  font-size:11px;color:#f0c88d;line-height:1.65;margin-bottom:14px}
+.sb-ok{padding:9px 11px;background:#07291f;border-left:2px solid #19d2b9;border-radius:0 6px 6px 0;
+  font-size:11px;color:#7fe6cf;line-height:1.65;margin-bottom:14px}
