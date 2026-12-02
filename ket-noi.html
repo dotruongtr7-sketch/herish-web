@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trung tâm kết nối · Second Brain</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Segoe UI",system-ui,sans-serif;background:#060c20;color:#e8f0ff;padding:18px;font-size:13px}
+h1{font-size:19px;font-weight:600;letter-spacing:-.02em}
+.sub{color:#8aa4cc;font-size:11.5px;margin:4px 0 16px;line-height:1.65}
+.bar{display:flex;gap:8px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
+.btn{background:#12264a;border:1px solid #22395f;color:#e8f0ff;border-radius:8px;padding:8px 13px;font-size:12px;cursor:pointer;font-family:inherit}
+.btn:hover{border-color:#9d6aff}
+.sum{font-size:11.5px;color:#8aa4cc}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px}
+.card{background:#0a1631;border:1px solid #22395f;border-radius:12px;padding:14px}
+.head{display:flex;align-items:center;gap:9px;margin-bottom:8px}
+.dot{width:9px;height:9px;border-radius:50%;flex:none;background:#5b7499}
+.dot.ok{background:#19d2b9;box-shadow:0 0 9px #19d2b9}
+.dot.fail{background:#f0556e;box-shadow:0 0 9px #f0556e}
+.dot.wait{background:#f0b05d}
+.head b{flex:1;font-size:13.5px;font-weight:600}
+.kind{font-size:9.5px;color:#8aa4cc;background:#17305c;padding:3px 8px;border-radius:11px}
+.detail{color:#a8bedd;font-size:11.5px;line-height:1.6;margin-bottom:10px}
+.row{display:flex;gap:7px;font-size:11px;margin:5px 0;line-height:1.55}
+.row i{color:#5b7499;font-style:normal;flex:none;width:46px}
+.row span{color:#c3d6f2}
+.note{margin-top:10px;padding:8px 10px;background:#1a1206;border-left:2px solid #f0b05d;border-radius:0 5px 5px 0;font-size:10.8px;color:#f0c88d;line-height:1.6}
+.st{font-size:11px;margin-top:9px;padding-top:9px;border-top:1px solid #22395f;color:#8aa4cc}
+.st b{color:#19d2b9}.st b.bad{color:#f0556e}
+</style>
+</head>
+<body>
+<h1>Trung tâm kết nối</h1>
+<p class="sub">Mỗi cổng ghi rõ: cần gì để chạy, đọc được gì, ghi được gì, kiểm tra sống chết bằng cách nào.<br>
+Chỉ liệt kê cổng <b>đã kiểm chứng thật</b> — cổng chưa dựng thì không khai.</p>
+
+<div class="bar">
+  <button class="btn" id="btnCheck">⟳ Kiểm tra tất cả</button>
+  <span class="sum" id="sum">Đang tải…</span>
+</div>
+<div class="grid" id="grid"></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const KIND={data:'Dữ liệu',tool:'Công cụ',bot:'Bot',brain:'Bộ não'};
+let ITEMS=[];
+
+function card(c){
+  const p=c.perms||{};
+  return `<div class="card" id="c-${esc(c.id)}">
+    <div class="head"><span class="dot wait" id="d-${esc(c.id)}"></span><b>${esc(c.name)}</b>
+      <span class="kind">${esc(KIND[c.kind]||c.kind)}</span></div>
+    <div class="detail">${esc(c.detail)}</div>
+    ${(c.needs&&c.needs.length)?`<div class="row"><i>Cần</i><span>${c.needs.map(esc).join(' · ')}</span></div>`:''}
+    <div class="row"><i>Đọc</i><span>${(p.read||[]).map(esc).join(' · ')||'—'}</span></div>
+    <div class="row"><i>Ghi</i><span>${(p.write||[]).map(esc).join(' · ')||'—'}</span></div>
+    ${c.note?`<div class="note">${esc(c.note)}</div>`:''}
+    <div class="st" id="s-${esc(c.id)}">Chưa kiểm tra</div>
+  </div>`;
+}
+
+function token(){try{return localStorage.getItem('xt_token')||''}catch(e){return ''}}
+
+async function check(c){
+  const d=$('#d-'+c.id), s=$('#s-'+c.id);
+  const k=c.check||{};
+  if(k.type==='manual'||k.type==='local'){
+    d.className='dot'; s.innerHTML='Kiểm tay — '+esc(k.hint||'xem thủ công'); return 'manual';
+  }
+  if(k.type!=='http'){ d.className='dot'; s.textContent='Không có cách kiểm tự động'; return 'manual'; }
+  if(k.needToken&&!token()){ d.className='dot fail'; s.innerHTML='<b class="bad">Thiếu token</b> — bấm chip 🔑 ở trang chính'; return 'fail'; }
+  s.textContent='Đang kiểm…';
+  const t0=Date.now();
+  try{
+    let u=k.url; if(k.query)u+=(u.includes('?')?'&':'?')+k.query;
+    if(k.needToken)u+=(u.includes('?')?'&':'?')+'token='+encodeURIComponent(token());
+    const r=await fetch(u,{cache:'no-store'});
+    const ms=Date.now()-t0;
+    let ok=r.ok;
+    if(ok&&k.needToken){ const txt=await r.text(); ok=txt.includes('"ok":true'); }
+    d.className='dot '+(ok?'ok':'fail');
+    s.innerHTML=ok?`<b>Sống</b> · HTTP ${r.status} · ${ms} ms`:`<b class="bad">Lỗi</b> · HTTP ${r.status} · ${ms} ms`;
+    return ok?'ok':'fail';
+  }catch(e){
+    d.className='dot fail';
+    s.innerHTML=`<b class="bad">Không gọi được</b> — ${esc(e.message)}`;
+    return 'fail';
+  }
+}
+
+async function checkAll(){
+  $('#btnCheck').disabled=true;
+  const r=await Promise.all(ITEMS.map(check));
+  const ok=r.filter(x=>x==='ok').length, fail=r.filter(x=>x==='fail').length, man=r.filter(x=>x==='manual').length;
+  $('#sum').innerHTML=`${ITEMS.length} cổng · <b style="color:#19d2b9">${ok} sống</b>`+
+    (fail?` · <b style="color:#f0556e">${fail} lỗi</b>`:'')+(man?` · ${man} kiểm tay`:'');
+  $('#btnCheck').disabled=false;
+}
+
+fetch('connectors/connectors.json',{cache:'no-store'}).then(r=>r.json()).then(j=>{
+  ITEMS=j.items||[];
+  $('#grid').innerHTML=ITEMS.map(card).join('');
+  $('#sum').textContent=ITEMS.length+' cổng · chưa kiểm tra';
+  checkAll();
+}).catch(e=>{ $('#sum').textContent='Không đọc được danh sách cổng: '+e.message; });
+
+$('#btnCheck').onclick=checkAll;
+</script>
+</body>
+</html>

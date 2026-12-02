@@ -1,0 +1,72 @@
+{
+  "_doc": "Danh sách cổng kết nối của Second Brain — BẢN CÔNG KHAI, rút gọn. Repo này để Public nên file này chỉ ghi tên cổng và địa chỉ vốn đã công khai. Mã project, số bảng, điểm yếu bảo mật nằm ở bản đầy đủ trong máy: D:\\Claude code\\secondbrain-app\\connectors-rieng.json",
+  "items": [
+    {
+      "id": "google-sheet",
+      "name": "Google Sheet — Second Brain DB",
+      "kind": "data",
+      "detail": "Kho dữ liệu chính. Tab danh mục tài liệu ổ D.",
+      "needs": ["Token kết nối (nhập ở chip 🔑 trang chính)"],
+      "perms": {
+        "read": ["danh mục tài liệu", "nội dung tài liệu công khai"],
+        "write": ["ghi đè danh mục mỗi lần đồng bộ"]
+      },
+      "check": { "type": "http", "url": "https://script.google.com/macros/s/AKfycbx_C_aw12o-KwRuOqxtQpnrLpmNzUbBbjQiWeMhWlDeBguRSm54DR3zUGXt1IiFKxFF/exec", "query": "action=ping", "needToken": true },
+      "canOff": false
+    },
+    {
+      "id": "o-d-local",
+      "name": "Ổ D — Agent local",
+      "kind": "data",
+      "detail": "Bộ quét chạy trên máy, trích chữ từ tài liệu rồi đẩy lên Sheet.",
+      "needs": ["Node.js", "chạy file đồng bộ trên máy"],
+      "perms": {
+        "read": ["tài liệu trong thư mục gốc"],
+        "write": ["KHÔNG ghi gì vào ổ D — chỉ đọc"]
+      },
+      "check": { "type": "local", "hint": "xem nhật ký đồng bộ trên máy" },
+      "canOff": true
+    },
+    {
+      "id": "github-pages",
+      "name": "GitHub Pages — giao diện web",
+      "kind": "tool",
+      "detail": "Trang web phục vụ công khai.",
+      "needs": [],
+      "perms": { "read": ["mã nguồn trang là công khai"], "write": ["đẩy từ máy"] },
+      "check": { "type": "http", "url": "https://dotruongtr7-sketch.github.io/herish-web/secondbrain.html" },
+      "canOff": false,
+      "note": "Repo để Public — đừng nhúng khoá, token hay thông tin nội bộ vào trang."
+    },
+    {
+      "id": "erp-1999",
+      "name": "ERP 1999 Holdings",
+      "kind": "data",
+      "detail": "Hệ quản trị doanh nghiệp: kho, đơn, mua hàng, nhân sự, sổ cái, CRM.",
+      "needs": ["tài khoản đăng nhập ERP"],
+      "perms": { "read": ["chưa đấu nối"], "write": ["chưa đấu nối"] },
+      "check": { "type": "http", "url": "https://erp.orish.vn/api/v1/health" },
+      "canOff": true
+    },
+    {
+      "id": "cerish-crm",
+      "name": "CERISH CRM",
+      "kind": "data",
+      "detail": "Đối tác KOC/KOL, booking, sản phẩm, chiến dịch.",
+      "needs": ["tài khoản CERISH"],
+      "perms": { "read": ["chưa đấu nối"], "write": ["chưa đấu nối"] },
+      "check": { "type": "manual", "hint": "kiểm trong bảng điều khiển riêng" },
+      "canOff": true
+    },
+    {
+      "id": "spa-crm",
+      "name": "Orish Spa CRM",
+      "kind": "data",
+      "detail": "Khách, lịch hẹn, liệu trình.",
+      "needs": ["tài khoản riêng"],
+      "perms": { "read": ["chưa đấu nối"], "write": ["chưa đấu nối"] },
+      "check": { "type": "manual", "hint": "kiểm trong bảng điều khiển riêng" },
+      "canOff": true
+    }
+  ]
+}
