@@ -65,6 +65,32 @@
     return post({ action: 'replace', collection: coll, rows: [{ id: 'state', json: JSON.stringify(obj) }] });
   }
 
+  /* ---------------------------------------------------------------
+   * Phân biệt SKILL và TRI THỨC — hai thứ khác nhau, đừng gộp.
+   *   Skill   = CÁCH LÀM. Công thức bảo AI làm việc gì, theo bước nào.
+   *   Tri thức = NGUYÊN LIỆU. Hiểu biết về doanh nghiệp: khách là ai,
+   *              họ nói gì, quy trình nào chạy được, số nào là thật.
+   * Hồ tri thức nuôi skill. Không có tri thức thì skill chạy ra nội dung
+   * chung chung, ai dùng cũng ra giống nhau.
+   * ------------------------------------------------------------- */
+  function laSkill(f) {
+    if (!f) return false;
+    if (String(f.folder || '') === '06_AI') return true;
+    return /\.skill$|^SKILL\.md$/i.test(String(f.name || ''));
+  }
+
+  // File cấu hình và mã nguồn: không phải tri thức, cũng không phải skill.
+  var CAU_HINH = /^(CLAUDE|AGENTS|README|Me\.example|MindMirror Home|\.gitignore)/i;
+
+  function laTriThuc(f) {
+    if (!f || laSkill(f)) return false;
+    if (String(f.rieng) === '1') return false;      // riêng tư thì không lên web
+    if (!ghepText(f).trim()) return false;          // không có chữ thì đọc gì
+    if (CAU_HINH.test(String(f.name || ''))) return false;
+    if (String(f.type || '') === 'Mã nguồn') return false;
+    return true;
+  }
+
   var esc = function (s) {
     return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
@@ -77,5 +103,5 @@
       (loiKhuyen ? '<p>' + esc(loiKhuyen) + '</p>' : '') + '</div>';
   }
 
-  w.SB = { API: API, token: token, get: get, post: post, docs: docs, ensureDocs: ensureDocs, ghepText: ghepText, loadState: loadState, saveState: saveState, esc: esc, trong: trong };
+  w.SB = { API: API, token: token, get: get, post: post, docs: docs, ensureDocs: ensureDocs, ghepText: ghepText, loadState: loadState, saveState: saveState, esc: esc, trong: trong, laSkill: laSkill, laTriThuc: laTriThuc };
 })(window);

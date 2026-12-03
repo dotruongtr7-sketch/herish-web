@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kho skill · Second Brain</title>
+<link rel="stylesheet" href="sb-kit.css">
+</head>
+<body>
+<h1>Kho skill</h1>
+<p class="sb-sub">Công thức bảo AI làm việc gì, theo bước nào. Đây là <b>cách làm</b>, không phải tri thức.</p>
+
+<div class="sb-note">Trang này chỉ để <b>tra cứu và sửa</b>. Skill <b>không chạy được từ web</b> — muốn chạy phải mở Claude Code trên máy. Em nói trước để anh khỏi bấm tìm nút Chạy.</div>
+
+<div class="sb-bar" id="bar"></div>
+<div id="out"><div class="sb-empty"><b>Đang tải…</b></div></div>
+
+<script src="sb-kit.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+let ALL = [], hub = 'all', q = '';
+
+function ve() {
+  let ds = ALL.filter(f => hub === 'all' || f.project === hub);
+  if (q) { const t = q.toLowerCase(); ds = ds.filter(f => (f.name + ' ' + SB.ghepText(f)).toLowerCase().includes(t)); }
+  if (!ds.length) { $('#out').innerHTML = SB.trong('Không có skill nào khớp', 'Thử bỏ bớt từ khoá.'); return; }
+  $('#out').innerHTML = '<div class="sb-grid">' + ds.map(f => {
+    const noi = SB.ghepText(f).trim();
+    return `<div class="sb-card">
+      <h3>${SB.esc(f.name)}</h3>
+      <div class="sb-meta">
+        <span class="sb-tag">${SB.esc(f.project)}</span>
+        <span class="sb-tag">${SB.esc(f.type)}</span>
+        ${noi ? '<span class="sb-tag ok">đọc được</span>' : '<span class="sb-tag warn">tệp nén — mở trên máy</span>'}
+      </div>
+      <div class="sb-body">${noi ? SB.esc(noi.slice(0, 2400)) + (noi.length > 2400 ? '\n\n… còn ' + (noi.length - 2400).toLocaleString('vi-VN') + ' ký tự.' : '') : 'Tệp nén hoặc không trích được chữ. Mở trực tiếp trên máy.'}</div>
+    </div>`;
+  }).join('') + '</div>';
+}
+
+function veBar() {
+  const d = {}; ALL.forEach(f => d[f.project] = (d[f.project] || 0) + 1);
+  $('#bar').innerHTML = `<input class="sb-in" id="q" style="max-width:290px" placeholder="Tìm trong tên và nội dung skill…">` +
+    `<button class="sb-btn ${hub === 'all' ? 'on' : ''}" data-h="all">Tất cả · ${ALL.length}</button>` +
+    Object.entries(d).sort((a, b) => b[1] - a[1])
+      .map(([k, v]) => `<button class="sb-btn ${hub === k ? 'on' : ''}" data-h="${SB.esc(k)}">${SB.esc(k)} · ${v}</button>`).join('');
+  $('#q').value = q;
+  $('#q').oninput = e => { q = e.target.value; ve(); };
+  document.querySelectorAll('[data-h]').forEach(b => b.onclick = () => { hub = b.dataset.h; veBar(); ve(); });
+}
+
+SB.ensureDocs().then(d => {
+  if (!d.length) { $('#out').innerHTML = SB.trong('Chưa tải được danh mục', 'Nhập token ở trang chính rồi chạy đồng bộ trên máy.'); return; }
+  ALL = d.filter(SB.laSkill);
+  if (!ALL.length) { $('#out').innerHTML = SB.trong('Chưa có skill nào', 'Skill là file .skill hoặc SKILL.md, đặt trong thư mục Skill trên ổ D.'); return; }
+  veBar(); ve();
+});
+</script>
+</body>
+</html>
