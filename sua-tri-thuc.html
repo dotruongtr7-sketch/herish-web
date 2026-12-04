@@ -294,7 +294,7 @@ function veNoi() {
   $('#rail').querySelectorAll('.nut').forEach((b, i) => {
     const g = GAN[b.dataset.id];
     if (!g) return;
-    const chan = viTri(b), c = g.mau;
+    const chan = viTri(b);        // dây dùng tông vàng cố định, không lấy màu sợi tua
     // Điểm trên sợi tua (đã làm mượt) + hai điểm dẫn xuống nút, rồi vẽ CẢ
     // CHUỖI bằng một đường cong liền — nối riêng từng đoạn thì chỗ giao bị gấp.
     const pts = donDuong(g.soi).map(toa);
@@ -311,17 +311,20 @@ function veNoi() {
       + `${chan[0].toFixed(1)} ${(chan[1] - xa * 0.45).toFixed(1)},`
       + `${chan[0].toFixed(1)} ${chan[1].toFixed(1)}`;
 
-    // Dựng như tua thật: quầng mờ dày lót dưới, lõi sáng mảnh, chấm chạy phủ trên
-    d += `<path d="${p}" fill="none" stroke="${c}" stroke-opacity=".16" stroke-width="4.5" stroke-linecap="round"/>
-          <path d="${p}" fill="none" stroke="${c}" stroke-opacity=".55" stroke-width="1.5" stroke-linecap="round"/>
-          <path id="day${i}" d="${p}" fill="none" stroke="#fff" stroke-opacity=".42" stroke-width="1.5"
-            stroke-linecap="round" stroke-dasharray="0.1 8"/>`;
+    // Dựng đúng sợi vàng giữa bụng sứa: quầng cam dày lót dưới → thân vàng
+    // → lõi trắng mảnh → chuỗi hạt sáng phủ trên. Bốn lớp mới ra được vệt
+    // phát sáng, một nét đơn thì chỉ là đường kẻ.
+    d += `<path d="${p}" fill="none" stroke="#ff6a00" stroke-opacity=".20" stroke-width="6" stroke-linecap="round"/>
+          <path d="${p}" fill="none" stroke="#ff9d2e" stroke-opacity=".50" stroke-width="2.6" stroke-linecap="round"/>
+          <path d="${p}" fill="none" stroke="#ffe7a8" stroke-opacity=".75" stroke-width="1" stroke-linecap="round"/>
+          <path id="day${i}" d="${p}" fill="none" stroke="#fff6dc" stroke-opacity=".9" stroke-width="2.6"
+            stroke-linecap="round" stroke-dasharray="0.1 9"/>`;
 
     if (DIU) return;                                       // tôn trọng chế độ giảm chuyển động
     const n = 4, chu = 6.5 + nn(bam(b.dataset.id), 40) * 3;
     for (let k = 0; k < n; k++) {
       // keyPoints 1→0: hạt chạy NGƯỢC đường, tức từ nút bay lên vào con sứa
-      hat += `<circle r="${(1.7 + (k % 2) * 1).toFixed(1)}" fill="${c}" fill-opacity=".95">
+      hat += `<circle r="${(1.9 + (k % 2) * 1.1).toFixed(1)}" fill="#fff2cf" fill-opacity=".95">
         <animateMotion dur="${chu.toFixed(1)}s" begin="${(k * chu / n).toFixed(2)}s" repeatCount="indefinite"
           keyPoints="1;0" keyTimes="0;1" calcMode="linear"><mpath href="#day${i}"/></animateMotion>
         <animate attributeName="fill-opacity" dur="${chu.toFixed(1)}s" begin="${(k * chu / n).toFixed(2)}s"
