@@ -7,37 +7,43 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
-body{background:#04030f;color:#e8e2ff;font-family:"Segoe UI",system-ui,sans-serif;overflow:hidden}
-#sua{position:absolute;inset:0}
-#sua svg{position:absolute;inset:0;width:100%;height:100%;display:block}
-.nhan{position:absolute;transform:translate(-50%,-150%);background:#140a2ef2;border:1px solid #7c5cd6;
+/* Nền lấy đúng màu nền của ảnh con sứa (#00051d) nên ảnh hoà vào trang,
+   không lộ khung chữ nhật. */
+body{background:#00051d;color:#e8e2ff;font-family:"Segoe UI",system-ui,sans-serif;overflow:hidden}
+#khung{position:absolute;inset:0}
+#sua{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;user-select:none;pointer-events:none}
+#lop{position:absolute;inset:0;width:100%;height:100%}
+.nhan{position:absolute;transform:translate(-50%,-150%);background:#0a0620f2;border:1px solid #8b5cf6;
   color:#efe6ff;font-size:11px;padding:5px 10px;border-radius:7px;white-space:nowrap;pointer-events:none;
-  opacity:0;transition:opacity .13s;z-index:9;max-width:320px;overflow:hidden;text-overflow:ellipsis}
+  opacity:0;transition:opacity .13s;z-index:9;max-width:340px;overflow:hidden;text-overflow:ellipsis}
 .nhan.hien{opacity:1}
 #dau{position:absolute;left:18px;top:15px;z-index:8;pointer-events:none}
 #dau b{display:block;font-size:12px;letter-spacing:.24em;color:#c3aaff;font-weight:600}
-#dau small{display:block;font-size:10.5px;color:#7a6ba8;margin-top:4px;letter-spacing:.05em}
-#cho{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#7a6ba8;font-size:13px}
+#dau small{display:block;font-size:10.5px;color:#6f61a0;margin-top:4px;letter-spacing:.05em}
+#cho{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#6f61a0;font-size:13px}
 circle[data-ten]{cursor:pointer}
-circle[data-ten]:hover{stroke:#fff;stroke-width:1.4}
-@keyframes thoi{0%,100%{opacity:.35}50%{opacity:1}}
-@keyframes lac{0%,100%{transform:translateX(0)}50%{transform:translateX(5px)}}
+circle[data-ten]:hover{stroke:#fff;stroke-width:1.5}
+@keyframes thoi{0%,100%{opacity:.4}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
 <body>
 <div id="dau"><b>SỨA TRI THỨC</b><small id="tom">đang tải…</small></div>
-<div id="sua"><div id="cho">Đang dựng…</div></div>
+<div id="khung">
+  <img id="sua" src="sua-nao-tim.png" alt="Con sứa tri thức — bộ não tím trong chuông phát sáng">
+  <svg id="lop"></svg>
+  <div id="cho">Đang dựng…</div>
+</div>
 <div class="nhan" id="nhan"></div>
 
 <script src="sb-kit.js"></script>
 <script>
 const $ = s => document.querySelector(s);
-const bam = s => { let h = 5381; for (let i = 0; i < String(s).length; i++) h = ((h * 33) ^ String(s).charCodeAt(i)) >>> 0; return h; };
-const nn = (h, mod) => (h % mod) / mod;           // số 0..1 cố định theo tên
+const bam = s => { let h = 5381; const t = String(s); for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0; return h; };
+const nn = (h, m) => (h % m) / m;
 
-/* Trộn màu theo thang đỉnh → vành: lam nhạt → tím → hồng sen.
-   Đúng dải màu trong ảnh mẫu, không phải tím một tông. */
-const THANG = [[0.00, 190, 240, 255], [0.34, 150, 170, 255], [0.66, 160, 110, 255], [1.00, 255, 110, 220]];
+/* Dải màu tím → hồng sen, lấy theo tông con sứa trong ảnh */
+const THANG = [[0, 150, 170, 255], [.5, 168, 110, 255], [1, 255, 110, 220]];
 function mau(t) {
   t = Math.max(0, Math.min(1, t));
   for (let i = 1; i < THANG.length; i++) {
@@ -48,307 +54,118 @@ function mau(t) {
   return 'rgb(255,110,220)';
 }
 
-/* ====================================================================== NÃO
-   Nhìn NGANG, mặt quay sang trái — như ảnh mẫu. Toạ độ chuẩn hoá -1..1 rồi
-   mới nhân ra kích thước thật, nhờ vậy đổi cỡ màn hình không méo hình.
-   Nếp cuộn vẽ bằng các vòng gợn sóng toả ra từ thuỳ đảo rồi CẮT theo viền
-   não (clip-path) — đó mới ra đúng kiểu rãnh vỏ não, chứ vẽ tay từng nếp
-   thì vừa dài dòng vừa không giống. */
-const D_NAO =
-  'M-0.96,-0.04 C-0.96,-0.46 -0.74,-0.80 -0.40,-0.90 ' +
-  'C-0.08,-0.99 0.30,-0.92 0.58,-0.70 ' +
-  'C0.84,-0.49 0.99,-0.24 0.98,0.06 ' +
-  'C0.97,0.32 0.82,0.48 0.56,0.55 ' +
-  'C0.30,0.62 0.02,0.67 -0.26,0.64 ' +
-  'C-0.52,0.61 -0.72,0.58 -0.81,0.43 ' +
-  'C-0.90,0.28 -0.96,0.20 -0.96,-0.04 Z';
-const D_TIEU =                                     // tiểu não, nằm sau-dưới
-  'M0.26,0.44 C0.42,0.36 0.64,0.38 0.76,0.52 ' +
-  'C0.88,0.66 0.84,0.86 0.66,0.95 ' +
-  'C0.48,1.04 0.26,0.98 0.18,0.82 ' +
-  'C0.11,0.68 0.15,0.51 0.26,0.44 Z';
-const D_THAN =                                     // thân não thõng xuống
-  'M0.08,0.54 C0.02,0.78 -0.04,1.02 -0.06,1.30 ' +
-  'C0.03,1.35 0.14,1.35 0.23,1.30 ' +
-  'C0.25,1.02 0.31,0.78 0.37,0.56 Z';
-// Rãnh Sylvius chạy từ trước-dưới ra sau và ĐI LÊN đều. Bản trước cho nó
-// võng xuống giữa nên trông đúng như cái miệng cười trên mặt não.
-const D_SYLVIUS = 'M-0.78,0.24 C-0.54,0.17 -0.22,0.11 0.08,0.02 C0.24,-0.03 0.36,-0.09 0.44,-0.14';
-const D_TRUNGTAM = 'M0.14,-0.88 C0.05,-0.60 -0.09,-0.34 -0.24,-0.10 C-0.29,-0.02 -0.32,0.03 -0.34,0.08';
+/* HINH = toạ độ mép chuông đo thẳng từ ảnh PNG (xem _sua-v3/do-tua.js).
+   Nhờ có nó, sợi dữ liệu dính đúng vào thân sứa ở mọi cỡ màn hình, thay vì
+   đặt áng chừng rồi lệch khi đổi kích thước cửa sổ. */
+let HINH = null;
 
-/* Đổi chuỗi path chuẩn hoá "x,y" sang toạ độ màn hình */
-function doi(d, cx, cy, rx, ry) {
-  return d.replace(/(-?\d*\.?\d+),(-?\d*\.?\d+)/g,
-    (_, a, b) => (cx + parseFloat(a) * rx).toFixed(1) + ' ' + (cy + parseFloat(b) * ry).toFixed(1));
+/* Ảnh để object-fit:contain nên bị viền đen hai bên. Hàm này trả về đúng
+   hình chữ nhật ảnh đang chiếm, để quy toạ độ trong ảnh ra toạ độ màn hình. */
+function khungAnh(W, H) {
+  const ti = HINH.w / HINH.h;
+  const iw = W / H > ti ? H * ti : W, ih = W / H > ti ? H : W / ti;
+  return { ox: (W - iw) / 2, oy: (H - ih) / 2, iw, ih };
 }
 
-/* Vòng gợn sóng toả ra từ một tâm — dùng cho cả nếp vỏ não và lá tiểu não */
-function vongGon(cx, cy, rx, ry, ox, oy, r, beo, song, pha, buoc) {
-  let d = '';
-  for (let i = 0; i <= 64; i++) {
-    const a = (i / 64) * Math.PI * 2;
-    const g = 1 + song * Math.sin(a * 5 + pha) + song * 0.62 * Math.sin(a * 9 - pha * 1.7) + song * 0.4 * Math.sin(a * 14 + pha);
-    d += (i ? 'L' : 'M') + (ox + Math.cos(a) * r * g * beo).toFixed(3) + ',' + (oy + Math.sin(a) * r * g).toFixed(3);
-  }
-  return doi(d + 'Z', cx, cy, rx, ry);
+/* Điểm trên mép chuông ở độ cao y (chuẩn hoá theo ảnh), bên trái hay phải */
+function mepChuong(y, ben) {
+  let tot = HINH.vien[0];
+  for (const v of HINH.vien) if (Math.abs(v[0] - y) < Math.abs(tot[0] - y)) tot = v;
+  return [ben < 0 ? tot[1] : tot[2], tot[0]];
 }
 
-function veNao(cx, cy, rx, ry, id) {
-  const P = d => doi(d, cx, cy, rx, ry);
-  let o = `<clipPath id="c${id}"><path d="${P(D_NAO)}"/></clipPath>
-           <clipPath id="t${id}"><path d="${P(D_TIEU)}"/></clipPath>`;
-
-  // Khối nền hai phần + thân não
-  o += `<path d="${P(D_NAO)}" fill="url(#gVang)"/>
-        <path d="${P(D_TIEU)}" fill="url(#gVang)"/>
-        <path d="${P(D_THAN)}" fill="url(#gVang)" stroke="#ffc766" stroke-opacity=".55" stroke-width="1.2"/>`;
-
-  // Nếp vỏ não: 20 vòng toả từ thuỳ đảo (-0.06, 0.24), cắt theo viền não.
-  // Nét mảnh mà sáng — để nhìn xuyên qua được như ảnh mẫu, chứ nền đặc
-  // nét mờ thì ra củ khoai.
-  let nep = '';
-  for (let i = 0; i < 20; i++) {
-    const r = 0.11 + i * 0.082;
-    nep += `<path d="${vongGon(cx, cy, rx, ry, -0.06, 0.24, r, 1.18, 0.05 + i * 0.003, i * 1.31, 0)}"
-             fill="none" stroke="#ffe3a0" stroke-opacity="${(0.82 - i * 0.026).toFixed(2)}" stroke-width="1.05" stroke-linejoin="round"/>`;
-  }
-  o += `<g clip-path="url(#c${id})">${nep}</g>`;
-
-  // Lá tiểu não: vòng dày sít, biên độ nhỏ — nhìn ra vân ngang đặc trưng
-  let la = '';
-  for (let i = 0; i < 9; i++) {
-    la += `<path d="${vongGon(cx, cy, rx, ry, 0.49, 0.70, 0.05 + i * 0.055, 1.45, 0.03, i * 0.9, 0)}"
-            fill="none" stroke="#ffcf7a" stroke-opacity=".46" stroke-width="1.1"/>`;
-  }
-  o += `<g clip-path="url(#t${id})">${la}</g>`;
-
-  // Hai rãnh lớn — chính hai đường này làm người ta nhận ra "đây là bộ não"
-  o += `<path d="${P(D_SYLVIUS)}" fill="none" stroke="#1d0e00" stroke-opacity=".40" stroke-width="3.4" stroke-linecap="round"/>
-        <path d="${P(D_SYLVIUS)}" fill="none" stroke="#fff0c0" stroke-opacity=".62" stroke-width="1.2" stroke-linecap="round"/>
-        <path d="${P(D_TRUNGTAM)}" fill="none" stroke="#1d0e00" stroke-opacity=".28" stroke-width="2.8" stroke-linecap="round"/>
-        <path d="${P(D_TRUNGTAM)}" fill="none" stroke="#ffe7a8" stroke-opacity=".48" stroke-width="1" stroke-linecap="round"/>`;
-
-  // Viền ngoài
-  o += `<path d="${P(D_NAO)}" fill="none" stroke="#ffc766" stroke-opacity=".8" stroke-width="1.7"/>
-        <path d="${P(D_TIEU)}" fill="none" stroke="#ffc766" stroke-opacity=".75" stroke-width="1.5"/>`;
-
-  // Chùm sáng giữa não như ảnh mẫu
-  let sao = '';
-  for (let i = 0; i < 34; i++) {
-    const h = bam('nr' + i), a = i * 2.399963, r = Math.sqrt((i + .5) / 34) * 0.82;
-    const px = -0.05 + Math.cos(a) * r * 0.9, py = 0.10 + Math.sin(a) * r * 0.74;
-    sao += `<circle cx="${(cx + px * rx).toFixed(1)}" cy="${(cy + py * ry).toFixed(1)}"
-             r="${(1 + nn(h, 100) * 1.7).toFixed(1)}" fill="#fff6dd"
-             style="animation:thoi ${(1.8 + nn(h >> 7, 70) * 2.6).toFixed(1)}s ease-in-out ${(nn(h >> 3, 90) * 2.4).toFixed(1)}s infinite"/>`;
-  }
-  o += `<g clip-path="url(#c${id})">${sao}</g>`;
-  return `<g filter="url(#sangVang)">${o}</g>`;
-}
-
-/* =================================================================== CHUÔNG
-   Nửa cầu chiếu phối cảnh: đỉnh ở trên, vành là hình bầu dục vì ta nhìn
-   hơi chếch từ trên xuống — y hệt ảnh mẫu. Nửa sau vẽ mờ, nửa trước vẽ
-   đậm, nhờ đó ra chiều sâu mà không cần dựng 3D thật. */
-function diem(cx, cyV, BW, DH, RY, th, ph) {
-  return [cx + BW * Math.sin(th) * Math.cos(ph), cyV - DH * Math.cos(th) + RY * Math.sin(th) * Math.sin(ph)];
-}
-
-function veChuong(cx, cyV, BW, DH, RY, truoc) {
-  const KINH = 30, VI = 7;
-  let o = '';
-  const hien = ph => (Math.sin(ph) > 0) === truoc;
-
-  for (let k = 0; k < KINH; k++) {                     // kinh tuyến
-    const ph = (k / KINH) * Math.PI * 2;
-    if (!hien(ph)) continue;
-    let d = '';
-    for (let i = 0; i <= 18; i++) {
-      const p = diem(cx, cyV, BW, DH, RY, (i / 18) * Math.PI / 2, ph);
-      d += (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1);
-    }
-    o += `<path d="${d}" fill="none" stroke="${mau(.6)}" stroke-opacity="${truoc ? .30 : .12}" stroke-width=".8"/>`;
-  }
-  for (let v = 1; v <= VI; v++) {                      // vĩ tuyến
-    const th = (v / VI) * Math.PI / 2;
-    let d = '', nhac = true;                           // nhac = vừa nhấc bút
-    for (let i = 0; i <= 72; i++) {
-      const ph = (i / 72) * Math.PI * 2;
-      if (!hien(ph)) { nhac = true; continue; }         // khuất ở nửa kia thì nhấc bút
-      const p = diem(cx, cyV, BW, DH, RY, th, ph);
-      d += (nhac ? 'M' : 'L') + p[0].toFixed(1) + ' ' + p[1].toFixed(1);
-      nhac = false;
-    }
-    o += `<path d="${d}" fill="none" stroke="${mau(th / (Math.PI / 2))}" stroke-opacity="${truoc ? .34 : .13}" stroke-width=".8"/>`;
-  }
-  for (let v = 0; v <= VI; v++) {                      // nút ở giao điểm
-    const th = (v / VI) * Math.PI / 2, t = th / (Math.PI / 2);
-    const n = v === 0 ? 1 : KINH;
-    for (let k = 0; k < n; k++) {
-      const ph = (k / KINH) * Math.PI * 2;
-      if (v && !hien(ph)) continue;
-      const p = diem(cx, cyV, BW, DH, RY, th, ph), h = bam('n' + v + '_' + k);
-      o += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${(1.1 + nn(h, 100) * 1.5).toFixed(1)}"
-             fill="${mau(t)}" fill-opacity="${truoc ? .95 : .3}"
-             style="animation:thoi ${(2 + nn(h >> 6, 80) * 3).toFixed(1)}s ease-in-out ${(nn(h >> 2, 90) * 3).toFixed(1)}s infinite"/>`;
-    }
-  }
-  return `<g filter="url(#sangTim)">${o}</g>`;
-}
-
-/* ===================================================================== TUA
-   Tua là CHUỖI CHẤM, mỗi chấm một tài liệu thật — đúng kiểu ảnh mẫu, và
-   nhờ vậy di chuột vào chấm nào cũng ra tên file chứ không phải hình vẽ suông. */
-function veTua(hub, ds, x0, y0, cao, t, idx) {
-  const h0 = bam(hub), c = mau(0.55 + nn(h0, 100) * 0.45);
-  const bien = 22 + nn(h0 >> 5, 60) * 44, song = 3 + nn(h0 >> 9, 40) * 3.4;
-  const pha = nn(h0 >> 3, 628) * 10, nghieng = (nn(h0 >> 11, 100) - .5) * 72;
-  const tai = (u) => [x0 + Math.sin(pha + u * song) * bien * (0.18 + u) + nghieng * u * u, y0 + u * cao];
-
-  let d = '';
-  for (let i = 0; i <= 40; i++) { const p = tai(i / 40); d += (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); }
-  let o = `<path d="${d}" fill="none" stroke="${c}" stroke-opacity=".16" stroke-width="1"/>`;
-
+/* ------------------------------------------------------------------ SỢI HUB
+   Mỗi hub là một sợi chấm toả ra từ thân sứa, đầu sợi gắn viên thuốc tên hub.
+   Dữ liệu nằm QUANH con sứa — ảnh giữ nguyên, không có chữ đè lên. */
+function soiHub(hub, ds, A, P, c, idx) {
   const n = ds.length;
-  ds.forEach((f, i) => {
-    const u = n > 1 ? 0.04 + (i / (n - 1)) * 0.94 : .5, p = tai(u);
-    const hf = bam(String(f.id || f.name || i)), rieng = String(f.rieng) === '1';
-    const r = rieng ? 1.4 : (hf % 9 === 0 ? 3 : (hf % 3 === 0 ? 1.8 : 2.3));
-    o += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${r}" fill="${c}"
-            fill-opacity="${(rieng ? .3 : .95) * (1 - u * 0.45)}"
-            data-ten="${SB.esc(f.name)}" data-hub="${SB.esc(hub)}"${rieng ? ' data-rieng="1"' : ''}
-            style="animation:thoi ${(2.2 + (hf % 9) * .4).toFixed(1)}s ease-in-out ${((hf % 17) * .18).toFixed(2)}s infinite"/>`;
-  });
-  return `<g filter="url(#sangTim)" style="animation:lac ${(6 + (idx % 5) * 1.3).toFixed(1)}s ease-in-out ${((idx % 7) * .7).toFixed(1)}s infinite">${o}</g>`;
-}
-
-/* Tua phụ không mang dữ liệu — chỉ để chùm tua dày như ảnh mẫu.
-   Vẽ bằng nét đứt chấm tròn, rẻ hơn nhiều so với tạo hàng trăm thẻ circle. */
-function tuaPhu(x0, y0, cao, k) {
-  const h = bam('p' + k), c = mau(0.5 + nn(h, 100) * 0.5);
-  const bien = 18 + nn(h >> 5, 60) * 40, song = 2.8 + nn(h >> 9, 40) * 3.6;
-  const pha = nn(h >> 3, 628) * 10, nghieng = (nn(h >> 13, 100) - .5) * 64;
+  const C1 = [A[0] + (P[0] - A[0]) * 0.42, A[1] + (P[1] - A[1]) * 0.06];
+  const C2 = [A[0] + (P[0] - A[0]) * 0.72, A[1] + (P[1] - A[1]) * 0.86];
+  const tai = u => {
+    const k = 1 - u;
+    return [k * k * k * A[0] + 3 * k * k * u * C1[0] + 3 * k * u * u * C2[0] + u * u * u * P[0],
+            k * k * k * A[1] + 3 * k * k * u * C1[1] + 3 * k * u * u * C2[1] + u * u * u * P[1]];
+  };
   let d = '';
-  for (let i = 0; i <= 36; i++) {
-    const u = i / 36;
-    d += (i ? 'L' : 'M') + (x0 + Math.sin(pha + u * song) * bien * (0.18 + u) + nghieng * u * u).toFixed(1) + ' ' + (y0 + u * cao).toFixed(1);
-  }
-  return `<path d="${d}" fill="none" stroke="${c}" stroke-opacity="${(.2 + nn(h >> 17, 40) * .3).toFixed(2)}"
-           stroke-width="${(1.4 + nn(h >> 19, 30) * 1).toFixed(1)}" stroke-linecap="round"
-           stroke-dasharray="0.01 ${(4.5 + nn(h >> 21, 40) * 3).toFixed(1)}"/>`;
-}
+  for (let i = 0; i <= 48; i++) { const p = tai(i / 48); d += (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); }
+  let o = `<path d="${d}" fill="none" stroke="${c}" stroke-opacity=".22" stroke-width="1"/>
+           <circle cx="${A[0].toFixed(1)}" cy="${A[1].toFixed(1)}" r="3" fill="${c}" fill-opacity=".9"/>`;
 
-/* ================================================================== NHÃN HUB
-   Viên thuốc đặt hai bên chuông, có đường dẫn nối vào điểm neo trên vành —
-   đúng bố cục ảnh mẫu, và để trống hẳn vùng dưới cho chùm tua. */
-function veNhan(ns, cx, cyV, DH) {
-  const trai = ns.filter(n => n.x < cx).sort((a, b) => a.x - b.x);
-  const phai = ns.filter(n => n.x >= cx).sort((a, b) => b.x - a.x);
-  let o = '';
-  [[trai, -1], [phai, 1]].forEach(([ds, ben]) => {
-    const cao = 30, tong = ds.length * cao;
-    const y0 = cyV - DH * 0.62 - tong / 2 + cao / 2;
-    ds.forEach((n, i) => {
-      const y = y0 + i * cao, rong = n.chu.length * 6.4 + 26;
-      const xm = cx + ben * (n.rongChuong + 34);            // mép trong viên thuốc
-      const xh = ben < 0 ? xm - rong : xm;
-      o += `<path d="M${xm.toFixed(1)} ${y.toFixed(1)} C${(xm + ben * 22).toFixed(1)} ${y.toFixed(1)},
-              ${(n.x - ben * 18).toFixed(1)} ${n.y.toFixed(1)}, ${n.x.toFixed(1)} ${n.y.toFixed(1)}"
-              fill="none" stroke="${n.mau}" stroke-opacity=".32" stroke-width=".9"/>
-            <circle cx="${n.x.toFixed(1)}" cy="${n.y.toFixed(1)}" r="3.2" fill="${n.mau}"/>
-            <rect x="${xh.toFixed(1)}" y="${(y - 11).toFixed(1)}" width="${rong.toFixed(1)}" height="22" rx="11"
-              fill="#120a2bcc" stroke="${n.mau}" stroke-opacity=".45"/>
-            <text x="${(xh + rong / 2).toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="middle"
-              font-size="10.5" fill="#efe6ff" font-family="Segoe UI,sans-serif">${SB.esc(n.chu)}</text>`;
-    });
+  ds.forEach((f, i) => {
+    const u = n > 1 ? 0.07 + (i / (n - 1)) * 0.86 : .5, p = tai(u);
+    const hf = bam(f.id || f.name || (hub + i)), rieng = String(f.rieng) === '1';
+    const r = rieng ? 1.6 : (hf % 9 === 0 ? 3.2 : (hf % 3 === 0 ? 2 : 2.5));
+    o += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${r}" fill="${rieng ? '#6b5a9e' : c}"
+            fill-opacity="${rieng ? .55 : .95}"
+            data-ten="${SB.esc(f.name)}" data-hub="${SB.esc(hub)}"${rieng ? ' data-rieng="1"' : ''}
+            style="animation:thoi ${(2.4 + (hf % 9) * .42).toFixed(1)}s ease-in-out ${((hf % 17) * .19).toFixed(2)}s infinite"/>`;
   });
   return o;
 }
 
+function vienThuoc(P, ben, chu, c) {
+  const rong = chu.length * 6.5 + 26, x = ben < 0 ? P[0] - rong : P[0];
+  return `<rect x="${x.toFixed(1)}" y="${(P[1] - 11).toFixed(1)}" width="${rong.toFixed(1)}" height="22" rx="11"
+            fill="#0a0620cc" stroke="${c}" stroke-opacity=".5"/>
+          <text x="${(x + rong / 2).toFixed(1)}" y="${(P[1] + 4).toFixed(1)}" text-anchor="middle"
+            font-size="10.5" fill="#efe6ff" font-family="Segoe UI,sans-serif">${SB.esc(chu)}</text>`;
+}
+
 /* ===================================================================== DỰNG */
 function ve(docs) {
-  const host = $('#sua');
-  const W = host.clientWidth || 1200, H = host.clientHeight || 700;
+  const K = $('#khung'), svg = $('#lop');
+  const W = K.clientWidth || 1200, H = K.clientHeight || 700;
+  const { ox, oy, iw, ih } = khungAnh(W, H);
+  const A = (nx, ny) => [ox + nx * iw, oy + ny * ih];   // toạ độ trong ảnh → màn hình
 
   const by = {}, ds = [];
   docs.forEach(f => { const p = f.project || 'KHÁC'; if (!by[p]) { by[p] = []; ds.push(p); } by[p].push(f); });
-  if (!ds.length) { host.innerHTML = '<div id="cho">Chưa có tài liệu nào.</div>'; return; }
+  if (!ds.length) { $('#cho').textContent = 'Chưa có tài liệu nào.'; return; }
   ds.sort((a, b) => by[b].length - by[a].length);
 
-  const BW = Math.min(W * 0.20, 268), DH = BW * 0.76, RY = BW * 0.19;
-  const cx = W / 2, cyV = H * 0.345;                    // cyV = tâm hình bầu dục vành chuông
-  const napRong = Math.max(by[ds[0]].length, 1);
-  const san = H - cyV - 54;                             // chỗ còn lại để buông tua
+  // Chia đều hai bên, trong mỗi bên xếp hub nhỏ lên trên — hub to xuống dưới
+  // thì sợi dài hơn, vừa đủ chỗ rải hết tài liệu mà chấm không chồng nhau.
+  const ben = { '-1': [], '1': [] };
+  ds.forEach((h, i) => ben[i % 2 ? '1' : '-1'].push(h));
+  let than = '', thuoc = '';
 
-  // Tua chính: neo trên CUNG TRƯỚC của vành (sin φ ≥ 0) nên không bị chuông che.
-  // Hub to đặt giữa, nhỏ dần ra hai bên — đó mới ra dáng con sứa.
-  const xep = []; ds.forEach((h, i) => { if (i % 2) xep.unshift(h); else xep.push(h); });
-  let tua = ''; const nhan = [];
-  xep.forEach((hub, i) => {
-    const u = xep.length > 1 ? i / (xep.length - 1) : .5;
-    const ph = Math.PI * (0.92 - u * 0.84);
-    const x0 = cx + BW * Math.cos(ph) * 0.99, y0 = cyV + RY * Math.sin(ph) * 0.99;
-    const cao = san * (0.58 + 0.42 * by[hub].length / napRong);
-    tua += veTua(hub, by[hub], x0, y0, cao, u, i);
-    nhan.push({ x: x0, y: y0, chu: `${hub} · ${by[hub].length}`, mau: mau(0.42 + nn(bam(hub), 100) * 0.5), rongChuong: BW });
+  [-1, 1].forEach(b => {
+    const cot = ben[String(b)].slice().reverse();        // nhỏ → lớn, trên → dưới
+    const n = cot.length;
+    const mepX = b < 0 ? Math.max(96, ox - 14) : Math.min(W - 96, ox + iw + 14);
+    cot.forEach((hub, i) => {
+      const t = n > 1 ? i / (n - 1) : .5;
+      const m = mepChuong(0.13 + t * 0.21, b);           // neo chạy dọc mép chuông
+      const a = A(m[0], m[1]);
+      const P = [mepX, H * (0.20 + t * 0.66)];
+      const c = mau(0.18 + nn(bam(hub), 100) * 0.8);
+      than += soiHub(hub, by[hub], a, P, c, i);
+      thuoc += vienThuoc(P, b, `${hub} · ${by[hub].length}`, c);
+    });
   });
 
-  // Tua phụ xen kẽ cho dày
-  let phu = '';
-  for (let k = 0; k < 58; k++) {
-    const h = bam('tp' + k), ph = Math.PI * (0.96 - nn(h, 1000) * 0.92);
-    phu += tuaPhu(cx + BW * Math.cos(ph), cyV + RY * Math.sin(ph), san * (0.45 + nn(h >> 11, 100) * 0.6), k);
-  }
-
   let nen = '';
-  for (let k = 0; k < 190; k++) {
+  for (let k = 0; k < 120; k++) {
     const h = bam('nen' + k);
     nen += `<circle cx="${(nn(h, 1000) * W).toFixed(0)}" cy="${(nn(h >> 10, 1000) * H).toFixed(0)}"
-             r="${(0.4 + (h >> 20) % 3 * .4).toFixed(1)}" fill="#cfe4ff" fill-opacity="${(.06 + (h >> 5) % 20 / 100).toFixed(2)}"/>`;
+             r="${(0.4 + (h >> 20) % 3 * .35).toFixed(1)}" fill="#9fb4ff" fill-opacity="${(.05 + (h >> 5) % 18 / 100).toFixed(2)}"/>`;
   }
 
-  // Thân não chảy tiếp thành tua vàng giữa, như ảnh mẫu
-  const naoRx = BW * 0.43, naoRy = naoRx * 0.80, naoCy = cyV - DH * 0.46;
-  let vang = '';
-  for (let i = 0; i <= 58; i++) {
-    const u = i / 58, y = naoCy + naoRy * 1.3 + u * (san - naoRy * 0.3);
-    const x = cx + Math.sin(2.1 + u * 3.4) * 9 * (0.2 + u);
-    vang += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(2.3 - u * 1.1).toFixed(1)}" fill="#ffd27a"
-              fill-opacity="${(0.95 - u * 0.6).toFixed(2)}"
-              style="animation:thoi ${(2 + i % 7 * .4).toFixed(1)}s ease-in-out ${(i % 13 * .2).toFixed(1)}s infinite"/>`;
-  }
-
-  host.innerHTML = `<svg viewBox="0 0 ${W} ${H}">
-    <defs>
-      <radialGradient id="gVang"><stop offset="0%" stop-color="#ffe9b0" stop-opacity=".30"/>
-        <stop offset="60%" stop-color="#ffab2e" stop-opacity=".15"/><stop offset="100%" stop-color="#b45309" stop-opacity=".07"/></radialGradient>
-      <linearGradient id="gMo" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="#fff" stop-opacity="1"/><stop offset="42%" stop-color="#fff" stop-opacity="1"/>
-        <stop offset="72%" stop-color="#fff" stop-opacity=".62"/><stop offset="100%" stop-color="#fff" stop-opacity=".24"/></linearGradient>
-      <mask id="mTua"><rect x="0" y="0" width="${W}" height="${H}" fill="url(#gMo)"/></mask>
-      <radialGradient id="gHao"><stop offset="0%" stop-color="#a78bfa" stop-opacity=".22"/><stop offset="100%" stop-color="#a78bfa" stop-opacity="0"/></radialGradient>
-      <radialGradient id="gVom"><stop offset="0%" stop-color="#7c5cff" stop-opacity=".20"/>
-        <stop offset="70%" stop-color="#6d28d9" stop-opacity=".10"/><stop offset="100%" stop-color="#db2777" stop-opacity=".07"/></radialGradient>
-      <filter id="sangTim" x="-40%" y="-40%" width="180%" height="180%">
-        <feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-      <filter id="sangVang" x="-60%" y="-60%" width="220%" height="220%">
-        <feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.innerHTML = `<defs>
+      <filter id="sang" x="-50%" y="-50%" width="200%" height="200%">
+        <feGaussianBlur stdDeviation="2.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
     </defs>
-    ${nen}
-    <ellipse cx="${cx}" cy="${(cyV - DH * .45).toFixed(0)}" rx="${(BW * 2.1).toFixed(0)}" ry="${(DH * 2.2).toFixed(0)}" fill="url(#gHao)"/>
-    ${veChuong(cx, cyV, BW, DH, RY, false)}
-    <ellipse cx="${cx}" cy="${(cyV - DH * .42).toFixed(0)}" rx="${BW.toFixed(0)}" ry="${(DH * .95).toFixed(0)}" fill="url(#gVom)"/>
-    ${veNao(cx, naoCy, naoRx, naoRy, 'n1')}
-    <g mask="url(#mTua)">${phu}${vang}${tua}</g>
-    ${veChuong(cx, cyV, BW, DH, RY, true)}
-    ${veNhan(nhan, cx, cyV, DH)}
-  </svg>`;
+    ${nen}<g filter="url(#sang)">${than}</g>${thuoc}`;
+  $('#cho').style.display = 'none';
 
   const coChu = docs.filter(f => SB.ghepText(f).trim()).length;
   const rieng = docs.filter(f => String(f.rieng) === '1').length;
-  $('#tom').textContent = `${docs.length} tài liệu · ${ds.length} tua · ${coChu} đọc được chữ · ${rieng} riêng tư`;
+  $('#tom').textContent = `${docs.length} tài liệu · ${ds.length} nhánh · ${coChu} đọc được chữ · ${rieng} riêng tư`;
 }
 
-$('#sua').addEventListener('mouseover', e => {
+$('#khung').addEventListener('mouseover', e => {
   const c = e.target.closest('circle[data-ten]'), n = $('#nhan');
   if (!c) { n.classList.remove('hien'); return; }
   const r = c.getBoundingClientRect();
@@ -358,11 +175,12 @@ $('#sua').addEventListener('mouseover', e => {
   n.classList.add('hien');
 });
 
-SB.ensureDocs().then(d => {
-  if (!d.length) { $('#sua').innerHTML = '<div id="cho">Chưa tải được danh mục. Nhập token ở trang chính rồi chạy đồng bộ.</div>'; return; }
+Promise.all([fetch('sua-hinh.json').then(r => r.json()), SB.ensureDocs()]).then(([hinh, d]) => {
+  HINH = hinh;
+  if (!d.length) { $('#cho').textContent = 'Chưa tải được danh mục. Nhập token ở trang chính rồi chạy đồng bộ.'; return; }
   ve(d);
   let t; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => ve(d), 220); });
-});
+}).catch(e => { $('#cho').textContent = 'Lỗi tải: ' + e.message; });
 </script>
 </body>
 </html>
