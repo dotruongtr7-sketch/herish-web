@@ -185,33 +185,46 @@ function veNoi() {
   // offsetLeft/offsetTop bỏ qua phép biến hình, nên dây không giật theo nhịp lắc
   const sx = st.offsetLeft, sy = st.offsetTop, sw = st.offsetWidth, sh = st.offsetHeight;
   const toa = ([x, y]) => [sx + x * sw, sy + y * sh];      // 0..1 trong ảnh → toạ độ trang
+  // Nút nằm trong #rail nên offsetLeft/offsetTop của nó tính theo #rail,
+  // KHÔNG phải theo trang. Phải quy về khung trang, nếu không dây bị kéo
+  // vọt lên góc trên — đúng lỗi của bản trước.
+  const goc = P.getBoundingClientRect();
+  const viTri = b => { const r = b.getBoundingClientRect();
+    return [r.left - goc.left + r.width / 2, r.top - goc.top - 7]; };
 
   let d = '', hat = '';
   $('#rail').querySelectorAll('.nut').forEach((b, i) => {
     const soi = GAN[b.dataset.id];
     if (!soi) return;
-    const c = NUT.find(n => n.id === b.dataset.id).mau;
-    const dinh = [b.offsetLeft + b.offsetWidth / 2, b.offsetTop - 6];
-    const cuoi = toa(soi[soi.length - 1]);                 // đuôi tua
-    // Đoạn cong từ nút lên đuôi tua, rồi men ngược sợi tua lên thân sứa
-    let p = `M${dinh[0].toFixed(1)} ${dinh[1].toFixed(1)} C${dinh[0].toFixed(1)} ${(dinh[1]-38).toFixed(1)},`
-          + `${cuoi[0].toFixed(1)} ${(cuoi[1]+38).toFixed(1)},${cuoi[0].toFixed(1)} ${cuoi[1].toFixed(1)}`;
-    for (let k = soi.length - 2; k >= 0; k--) { const q = toa(soi[k]); p += `L${q[0].toFixed(1)} ${q[1].toFixed(1)}`; }
-    d += `<path id="day${i}" d="${p}" fill="none" stroke="${c}" stroke-opacity=".20" stroke-width="1.1"/>`;
+    const chan = viTri(b);
+    const cuoi = toa(soi[soi.length - 1]);                 // đuôi tua, phía dưới con sứa
+    // Buông từ thân sứa xuống theo đúng sợi tua, rồi nối tiếp xuống tận nút
+    let p = `M${toa(soi[0])[0].toFixed(1)} ${toa(soi[0])[1].toFixed(1)}`;
+    for (let k = 1; k < soi.length; k++) { const q = toa(soi[k]); p += `L${q[0].toFixed(1)} ${q[1].toFixed(1)}`; }
+    p += ` C${cuoi[0].toFixed(1)} ${(cuoi[1] + 46).toFixed(1)},`
+       + `${chan[0].toFixed(1)} ${(chan[1] - 46).toFixed(1)},${chan[0].toFixed(1)} ${chan[1].toFixed(1)}`;
+
+    // Tua vàng như sợi thân não giữa bụng sứa: nét đặc mờ + nét chấm sáng
+    d += `<path d="${p}" fill="none" stroke="#ff9d2e" stroke-opacity=".26" stroke-width="2.4" stroke-linecap="round"/>
+          <path id="day${i}" d="${p}" fill="none" stroke="#ffd27a" stroke-opacity=".8" stroke-width="1.35"
+            stroke-linecap="round" stroke-dasharray="0.1 7"/>`;
 
     if (DIU) return;                                       // tôn trọng chế độ giảm chuyển động
     const n = 4, chu = 6.5 + nn(bam(b.dataset.id), 40) * 3;
     for (let k = 0; k < n; k++) {
-      hat += `<circle r="${(1.5 + (k % 2) * 1).toFixed(1)}" fill="${c}" fill-opacity=".95">
+      // keyPoints 1→0: hạt chạy NGƯỢC đường, tức từ nút bay lên vào con sứa
+      hat += `<circle r="${(1.6 + (k % 2) * 1).toFixed(1)}" fill="#ffe3a8" fill-opacity=".95">
         <animateMotion dur="${chu.toFixed(1)}s" begin="${(k * chu / n).toFixed(2)}s" repeatCount="indefinite"
-          keyPoints="0;1" keyTimes="0;1" calcMode="linear"><mpath href="#day${i}"/></animateMotion>
+          keyPoints="1;0" keyTimes="0;1" calcMode="linear"><mpath href="#day${i}"/></animateMotion>
         <animate attributeName="fill-opacity" dur="${chu.toFixed(1)}s" begin="${(k * chu / n).toFixed(2)}s"
           values="0;.95;.95;0" keyTimes="0;.12;.78;1" repeatCount="indefinite"/></circle>`;
     }
   });
 
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-  svg.innerHTML = d + hat;
+  svg.innerHTML = `<defs><filter id="sangVang" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter></defs><g filter="url(#sangVang)">${d}${hat}</g>`;
 }
 
 function ve(docs) {
