@@ -29,6 +29,7 @@ html.trong-khung .jf-page{background:transparent}
 /* Chiều cao chừa sẵn chỗ cho hàng nút phía dưới, nên nút không bao giờ đè con sứa */
 .jf-stage{position:relative;z-index:2;display:grid;place-items:center;flex:0 0 auto;
   height:min(76svh,calc(100svh - 168px));max-width:94vw;width:auto;aspect-ratio:1122/1402;
+  /* khi giấu hàng nút thì không phải chừa 168px nữa, sứa chiếm gần hết màn */
   will-change:transform;animation:jf-sway 10s ease-in-out infinite alternate}
 /* Ảnh đã có kênh trong suốt thật (tách bằng _sua-v3/tach-nen.js), nên bỏ
    mặt nạ bo tròn đi — mặt nạ vốn chỉ để che cái nền chữ nhật của ảnh cũ,
@@ -46,6 +47,8 @@ html.trong-khung .jf-page{background:transparent}
 .jf-tendrils .jf-orange{stroke:#ffab5c}
 .jf-tendrils .jf-blue{stroke:#588dff}
 .jf-page[data-motion="off"] .jf-stage,.jf-page[data-motion="off"] .jf-tendrils path{animation-play-state:paused}
+.jf-page.to .jf-stage{height:min(97svh,calc(100svh - 16px))}
+.jf-page.to #rail{display:none}
 @keyframes jf-sway{0%{transform:translate3d(0,4px,0) scale(.997)}50%{transform:translate3d(0,-5px,0) scale(1.006)}100%{transform:translate3d(0,4px,0) scale(.998)}}
 @keyframes jf-light{from{stroke-dashoffset:0}to{stroke-dashoffset:-460}}
 @media (prefers-reduced-motion:reduce){.jf-stage,.jf-tendrils path{animation:none!important}}
@@ -146,6 +149,10 @@ const bam = s => { let h = 5381; const t = String(s); for (let i = 0; i < t.leng
 // chia tiếp thì thành độ mờ / bán kính âm và mất hẳn sao.
 const nn = (h, m) => (Math.abs(h) % m) / m;
 const DIU = matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+/* Công tắc: false = giấu hàng 7 nút và 7 dây vàng, con sứa phóng to chiếm
+   gần hết màn. Đổi về true là mọi thứ quay lại y như cũ, không mất mã nào. */
+const HIEN_NUT = false;
 // CSS không tự biết mình đang nằm trong iframe, nên đánh dấu bằng JS
 try { if (window.self !== window.top) document.documentElement.classList.add('trong-khung'); } catch (e) {}
 
@@ -300,8 +307,8 @@ function veNoi() {
   const viTri = b => { const r = b.getBoundingClientRect();
     return [r.left - goc.left + r.width / 2, r.top - goc.top - 7]; };
 
-  const rail = $('#rail').getBoundingClientRect();
-  const dayRail = rail.top - goc.top;
+  // Giấu hàng nút thì tua được buông xuống tận đáy trang
+  const dayRail = HIEN_NUT ? $('#rail').getBoundingClientRect().top - goc.top : H - 12;
 
   /* Kéo dài tua tím xuống dưới ảnh: đi tiếp theo hướng sợi đang chạy, lượn
      nhẹ, rồi mờ dần. Tua trong ảnh là bitmap nên không kéo dài được —
@@ -330,7 +337,7 @@ function veNoi() {
   const trucCuoi = truc[truc.length - 1];
 
   let d = '', hat = '';
-  $('#rail').querySelectorAll('.nut').forEach((b, i) => {
+  (HIEN_NUT ? $('#rail').querySelectorAll('.nut') : []).forEach((b, i) => {
     const chan = viTri(b);        // dây dùng tông vàng cố định, không lấy màu sợi tua
     // Điểm trên sợi tua (đã làm mượt) + hai điểm dẫn xuống nút, rồi vẽ CẢ
     // CHUỖI bằng một đường cong liền — nối riêng từng đoạn thì chỗ giao bị gấp.
@@ -472,6 +479,7 @@ addEventListener('message', ev => {
   if (t === 'XTMK_SPEED') A.active.setSpeed(ev.data.speed || 1);
 });
 
+if (!HIEN_NUT) $('#jfPage').classList.add('to');
 veRail({}); veSao();
 let hz; addEventListener('resize', () => { clearTimeout(hz); hz = setTimeout(() => { veSao(); veNoi(); }, 200); });
 
