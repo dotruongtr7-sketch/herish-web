@@ -29,10 +29,12 @@ html.trong-khung .jf-page{background:transparent}
 .jf-stage{position:relative;z-index:2;display:grid;place-items:center;flex:0 0 auto;
   height:min(76svh,calc(100svh - 168px));max-width:94vw;width:auto;aspect-ratio:1122/1402;
   will-change:transform;animation:jf-sway 10s ease-in-out infinite alternate}
+/* Ảnh đã có kênh trong suốt thật (tách bằng _sua-v3/tach-nen.js), nên bỏ
+   mặt nạ bo tròn đi — mặt nạ vốn chỉ để che cái nền chữ nhật của ảnh cũ,
+   giữ lại thì chỉ tổ ăn mất đầu tua. */
 .jf-image{width:100%;height:100%;display:block;object-fit:contain;-webkit-user-drag:none;
-  user-select:none;pointer-events:none;
-  -webkit-mask-image:radial-gradient(ellipse 69% 78% at 50% 49%,#000 57%,rgba(0,0,0,.96) 77%,transparent 98%);
-  mask-image:radial-gradient(ellipse 69% 78% at 50% 49%,#000 57%,rgba(0,0,0,.96) 77%,transparent 98%)}
+  user-select:none;pointer-events:none;-webkit-mask-image:none;mask-image:none}
+.jf-stage .jf-motion-addon-canvas{-webkit-mask-image:none;mask-image:none}
 .jf-tendrils{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;
   mix-blend-mode:screen;opacity:.22}
 .jf-tendrils path{fill:none;stroke-linecap:round;stroke-width:1.15;stroke-dasharray:2 21;
@@ -59,6 +61,8 @@ html.trong-khung .jf-page{background:transparent}
 /* Dây nối + bụi sao: nằm NGOÀI khung (toạ độ trang) vì nó phải bắc từ nút
    dưới đáy lên tới thân sứa — hai thứ ở hai hệ toạ độ khác nhau. */
 #noi{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;overflow:visible}
+/* Nền thiên hà: nằm dưới cùng, để mờ hẳn cho con sứa vẫn nổi */
+#sao{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
 
 /* Hàng 7 nút nằm ngang dưới bụng sứa */
 /* `overflow-x:auto` làm trục dọc cũng bị cắt (chuẩn CSS: một trục auto thì
@@ -101,8 +105,9 @@ html.trong-khung .jf-page{background:transparent}
 <body>
 
 <main class="jf-page" id="jfPage">
+  <svg id="sao" aria-hidden="true"></svg>
   <div class="jf-stage" id="jfStage">
-    <img class="jf-image" id="sua" src="sua-nao-tim.png" alt="Con sứa tri thức">
+    <img class="jf-image" id="sua" src="sua-nao-trong.png" alt="Con sứa tri thức">
     <svg class="jf-tendrils" viewBox="0 0 1122 1402" aria-hidden="true" focusable="false">
       <path class="jf-pink"   d="M285 456 C260 600 307 690 274 808 S303 1020 294 1198"/>
       <path class="jf-blue"   d="M345 459 C337 565 378 672 338 785 S316 1024 344 1165"/>
@@ -126,8 +131,19 @@ html.trong-khung .jf-page{background:transparent}
 <script src="sb-kit.js"></script>
 <script>
 const $ = s => document.querySelector(s);
-const bam = s => { let h = 5381; const t = String(s); for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0; return h; };
-const nn = (h, m) => (h % m) / m;
+/* Trộn bit kiểu lowbias32. Phải trộn NGAY trong bam, không phải ở nn:
+   'sao0' và 'sao1' chỉ khác nhau vài bit thấp, mà chỗ gọi hay dùng `h >> 13`
+   — dịch phải là xoá sạch đúng mấy bit đó, mọi sao ra cùng một số, độ mờ và
+   bán kính co vào một dải hẹp. Trộn trước thì mọi lát bit đều có entropy. */
+function tron(x) {
+  x = x | 0; x ^= x >>> 16; x = Math.imul(x, 0x7feb352d);
+  x ^= x >>> 15; x = Math.imul(x, 0x846ca68b); x ^= x >>> 16;
+  return x >>> 0;
+}
+const bam = s => { let h = 5381; const t = String(s); for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0; return tron(h); };
+// Math.abs bắt buộc: `h >> k` là dịch CÓ dấu, số lớn hơn 2^31 dịch ra âm,
+// chia tiếp thì thành độ mờ / bán kính âm và mất hẳn sao.
+const nn = (h, m) => (Math.abs(h) % m) / m;
 const DIU = matchMedia('(prefers-reduced-motion:reduce)').matches;
 // CSS không tự biết mình đang nằm trong iframe, nên đánh dấu bằng JS
 try { if (window.self !== window.top) document.documentElement.classList.add('trong-khung'); } catch (e) {}
@@ -174,6 +190,43 @@ function veRail(by) {
       <span class="vong"><i>${n.chu}</i></span>
       <span class="ten">${SB.esc(n.ten)}</span></button>`;
   }).join('');
+}
+
+/* Nền thiên hà. Cố ý để rất mờ: con sứa mới là thứ phải nổi, nền chỉ làm
+   chiều sâu. Vị trí sao băm từ chỉ số nên không nhảy lung tung mỗi lần vẽ lại.
+   Một dải Ngân Hà chéo được tạo bằng cách dồn 40% số sao bám quanh một
+   đường chéo, phần còn lại rải đều. */
+function veSao() {
+  const P = $('#jfPage'), W = P.clientWidth, H = P.clientHeight;
+  const N = Math.min(420, Math.round(W * H / 3400));
+  const gocDai = -0.46, lech = H * 0.17;                 // độ nghiêng và bề dày dải Ngân Hà
+  let s = '';
+  for (let i = 0; i < N; i++) {
+    const h = bam('sao' + i);
+    let x, y;
+    if (i % 5 < 2) {                                      // 40% bám dải Ngân Hà
+      const t = nn(h, 997);
+      x = t * W;
+      const giua = H * 0.52 + (x - W / 2) * gocDai;
+      const r = (nn(h >> 9, 211) + nn(h >> 17, 223) + nn(h >> 23, 199)) / 3 - 0.5;   // dồn về giữa dải
+      y = giua + r * 2 * lech;
+    } else { x = nn(h, 1009) * W; y = nn(h >> 11, 1013) * H; }
+    const r = 0.35 + nn(h >> 5, 97) * 1.25;
+    const mo = 0.07 + nn(h >> 13, 89) * 0.33;
+    const c = (h % 7 === 0) ? '#cbd9ff' : (h % 5 === 0 ? '#e4ccff' : '#f2f6ff');
+    s += `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${r.toFixed(2)}" fill="${c}" fill-opacity="${mo.toFixed(2)}"/>`;
+  }
+  // Vài vầng tinh vân rất nhạt cho có chiều sâu
+  const van = [[0.22, 0.30, 0.26, '#5b3fb5'], [0.78, 0.64, 0.30, '#2e5aa8'], [0.52, 0.86, 0.22, '#7b3f9e']];
+  let nen = van.map(([x, y, r, c], i) =>
+    `<radialGradient id="tv${i}"><stop offset="0%" stop-color="${c}" stop-opacity=".16"/>
+       <stop offset="100%" stop-color="${c}" stop-opacity="0"/></radialGradient>`).join('');
+  nen = `<defs>${nen}</defs>` + van.map(([x, y, r], i) =>
+    `<ellipse cx="${(x * W).toFixed(0)}" cy="${(y * H).toFixed(0)}" rx="${(r * W).toFixed(0)}" ry="${(r * H * 0.8).toFixed(0)}" fill="url(#tv${i})"/>`).join('');
+
+  const svg = $('#sao');
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.innerHTML = nen + s;
 }
 
 /* Bắc dây từ mỗi nút lên tới thân sứa, đi men theo đúng sợi tua đã gán,
@@ -307,8 +360,8 @@ addEventListener('message', ev => {
   if (t === 'XTMK_SPEED') A.active.setSpeed(ev.data.speed || 1);
 });
 
-veRail({});
-let hz; addEventListener('resize', () => { clearTimeout(hz); hz = setTimeout(veNoi, 200); });
+veRail({}); veSao();
+let hz; addEventListener('resize', () => { clearTimeout(hz); hz = setTimeout(() => { veSao(); veNoi(); }, 200); });
 
 Promise.all([fetch('sua-toado.json').then(r => r.json()), SB.ensureDocs()]).then(([hinh, d]) => {
   HINH = hinh;
