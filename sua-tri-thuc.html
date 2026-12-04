@@ -23,8 +23,9 @@ html.trong-khung .jf-page{background:transparent}
 .jf-page{position:relative;display:flex;flex-direction:column;align-items:center;
   width:100%;height:100svh;min-height:300px;overflow:hidden;isolation:isolate;padding-top:6px;
   background:radial-gradient(ellipse 58% 67% at 50% 44%,#081334 0%,#030d28 52%,#01051a 100%)}
+/* Quầng tím quanh bụng sứa để rất nhạt — đậm hơn là thành vết loang */
 .jf-page::before{content:"";position:absolute;inset:-10%;pointer-events:none;z-index:0;
-  background:radial-gradient(ellipse 18% 24% at 50% 26%,rgba(100,45,195,.075),transparent 85%)}
+  background:radial-gradient(ellipse 15% 20% at 50% 26%,rgba(100,45,195,.03),transparent 80%)}
 /* Chiều cao chừa sẵn chỗ cho hàng nút phía dưới, nên nút không bao giờ đè con sứa */
 .jf-stage{position:relative;z-index:2;display:grid;place-items:center;flex:0 0 auto;
   height:min(76svh,calc(100svh - 168px));max-width:94vw;width:auto;aspect-ratio:1122/1402;
@@ -261,17 +262,11 @@ function veSao() {
     const c = (h % 7 === 0) ? '#cbd9ff' : (h % 5 === 0 ? '#e4ccff' : '#f2f6ff');
     s += `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${r.toFixed(2)}" fill="${c}" fill-opacity="${mo.toFixed(2)}"/>`;
   }
-  // Vài vầng tinh vân rất nhạt cho có chiều sâu
-  const van = [[0.22, 0.30, 0.26, '#5b3fb5'], [0.78, 0.64, 0.30, '#2e5aa8'], [0.52, 0.86, 0.22, '#7b3f9e']];
-  let nen = van.map(([x, y, r, c], i) =>
-    `<radialGradient id="tv${i}"><stop offset="0%" stop-color="${c}" stop-opacity=".16"/>
-       <stop offset="100%" stop-color="${c}" stop-opacity="0"/></radialGradient>`).join('');
-  nen = `<defs>${nen}</defs>` + van.map(([x, y, r], i) =>
-    `<ellipse cx="${(x * W).toFixed(0)}" cy="${(y * H).toFixed(0)}" rx="${(r * W).toFixed(0)}" ry="${(r * H * 0.8).toFixed(0)}" fill="url(#tv${i})"/>`).join('');
-
+  // Không vẽ vầng tinh vân: mảng màu lớn nhìn ra vết loang bẩn quanh con sứa,
+  // chứ không ra chiều sâu. Nền chỉ có sao, đúng như vậy là sạch.
   const svg = $('#sao');
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-  svg.innerHTML = nen + s;
+  svg.innerHTML = s;
 }
 
 /* Bắc dây từ mỗi nút lên tới thân sứa, đi men theo đúng sợi tua đã gán,
@@ -354,10 +349,8 @@ function ve(docs) {
   ds.forEach((hub, i) => {
     const t = tua[i % tua.length], soi = t.soi; cuaHub[hub] = t;
     const c = mau(0.1 + nn(bam(hub), 100) * 0.9), n = by[hub].length;
-    const g = toa(soi[0]);
-    o += `<circle cx="${g[0].toFixed(0)}" cy="${(g[1]-14).toFixed(0)}" r="9" fill="${c}"
-            stroke="#fff" stroke-opacity=".55" stroke-width="2"
-            data-ten="${SB.esc(hub)}" data-hub="${n} tài liệu" data-la-hub="1"/>`;
+    // Không vẽ chấm hub nữa: mọi sợi tua đều bắt đầu ở cùng một độ cao nên
+    // 11 chấm xếp thành một hàng ngang cứng đơ ngay dưới vành chuông.
     by[hub].forEach((f, k) => {
       const u = n > 1 ? 0.05 + (k / (n - 1)) * 0.92 : .45;
       const p = toa(diemTren(soi, u));
