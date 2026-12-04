@@ -7,42 +7,60 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
-/* Nền lấy đúng màu nền của ảnh con sứa (#00051d) nên ảnh hoà vào trang,
-   không lộ khung chữ nhật. */
+/* Nền trang lấy đúng màu nền của ảnh (#00051d) nên ảnh hoà vào trang,
+   không lộ khung chữ nhật ở hai mép. */
 body{background:#00051d;color:#e8e2ff;font-family:"Segoe UI",system-ui,sans-serif;overflow:hidden}
-#khung{position:absolute;inset:0}
 #sua{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;user-select:none;pointer-events:none}
-#lop{position:absolute;inset:0;width:100%;height:100%}
-.nhan{position:absolute;transform:translate(-50%,-150%);background:#0a0620f2;border:1px solid #8b5cf6;
-  color:#efe6ff;font-size:11px;padding:5px 10px;border-radius:7px;white-space:nowrap;pointer-events:none;
-  opacity:0;transition:opacity .13s;z-index:9;max-width:340px;overflow:hidden;text-overflow:ellipsis}
-.nhan.hien{opacity:1}
-#dau{position:absolute;left:18px;top:15px;z-index:8;pointer-events:none}
+
+#dau{position:absolute;left:22px;top:18px;z-index:8;pointer-events:none}
 #dau b{display:block;font-size:12px;letter-spacing:.24em;color:#c3aaff;font-weight:600}
 #dau small{display:block;font-size:10.5px;color:#6f61a0;margin-top:4px;letter-spacing:.05em}
-#cho{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#6f61a0;font-size:13px}
-circle[data-ten]{cursor:pointer}
-circle[data-ten]:hover{stroke:#fff;stroke-width:1.5}
-@keyframes thoi{0%,100%{opacity:.4}50%{opacity:1}}
-@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+
+/* Bảng dữ liệu nép hẳn sang mép trái, trong vùng nền trống — không chạm
+   vào con sứa. Ảnh cao bằng màn hình, rộng 0,8 lần nên luôn còn lề hai bên. */
+#bang{position:absolute;left:22px;top:74px;bottom:26px;width:258px;z-index:7;
+  display:flex;flex-direction:column;gap:7px;overflow-y:auto;scrollbar-width:thin;
+  scrollbar-color:#3b2b6b transparent;padding-right:6px}
+#bang::-webkit-scrollbar{width:6px}
+#bang::-webkit-scrollbar-thumb{background:#3b2b6b;border-radius:3px}
+
+.hub{background:#0a0726cc;border:1px solid #2e2560;border-radius:10px;cursor:pointer;
+  transition:border-color .15s,background .15s}
+.hub:hover{border-color:#7c5cd6;background:#120b35cc}
+.hub.mo{border-color:#8b5cf6}
+.hub>summary{list-style:none;display:flex;align-items:center;gap:9px;padding:9px 12px;font-size:11.5px}
+.hub>summary::-webkit-details-marker{display:none}
+.cham{width:7px;height:7px;border-radius:50%;flex:0 0 auto}
+.ten{flex:1;letter-spacing:.04em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.so{font-size:10.5px;color:#8878c4;font-variant-numeric:tabular-nums}
+
+.ds{border-top:1px solid #241c4e;max-height:230px;overflow-y:auto;scrollbar-width:thin;
+  scrollbar-color:#3b2b6b transparent}
+.ds::-webkit-scrollbar{width:5px}
+.ds::-webkit-scrollbar-thumb{background:#3b2b6b;border-radius:3px}
+.ds li{list-style:none;padding:6px 12px 6px 28px;font-size:10.5px;color:#b9aee0;line-height:1.35;
+  border-bottom:1px solid #190f3a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ds li:last-child{border-bottom:0}
+.ds li.khoa{color:#6a5c99}
+.ds li.khoa::after{content:" 🔒";font-size:9px}
+
+#cho{position:absolute;left:22px;top:74px;width:258px;color:#6f61a0;font-size:12px;line-height:1.5}
+@media (max-width:760px){#bang,#cho{width:200px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
+<img id="sua" src="sua-nao-tim.png" alt="Con sứa tri thức — bộ não tím trong chuông phát sáng">
 <div id="dau"><b>SỨA TRI THỨC</b><small id="tom">đang tải…</small></div>
-<div id="khung">
-  <img id="sua" src="sua-nao-tim.png" alt="Con sứa tri thức — bộ não tím trong chuông phát sáng">
-  <svg id="lop"></svg>
-  <div id="cho">Đang dựng…</div>
-</div>
-<div class="nhan" id="nhan"></div>
+<div id="cho">Đang tải danh mục…</div>
+<div id="bang" hidden></div>
 
 <script src="sb-kit.js"></script>
 <script>
 const $ = s => document.querySelector(s);
 const bam = s => { let h = 5381; const t = String(s); for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0; return h; };
-const nn = (h, m) => (h % m) / m;
 
-/* Dải màu tím → hồng sen, lấy theo tông con sứa trong ảnh */
+/* Dải tím → hồng sen, lấy theo tông con sứa trong ảnh */
 const THANG = [[0, 150, 170, 255], [.5, 168, 110, 255], [1, 255, 110, 220]];
 function mau(t) {
   t = Math.max(0, Math.min(1, t));
@@ -54,132 +72,39 @@ function mau(t) {
   return 'rgb(255,110,220)';
 }
 
-/* HINH = toạ độ mép chuông đo thẳng từ ảnh PNG (xem _sua-v3/do-tua.js).
-   Nhờ có nó, sợi dữ liệu dính đúng vào thân sứa ở mọi cỡ màn hình, thay vì
-   đặt áng chừng rồi lệch khi đổi kích thước cửa sổ. */
-let HINH = null;
-
-/* Ảnh để object-fit:contain nên bị viền đen hai bên. Hàm này trả về đúng
-   hình chữ nhật ảnh đang chiếm, để quy toạ độ trong ảnh ra toạ độ màn hình. */
-function khungAnh(W, H) {
-  const ti = HINH.w / HINH.h;
-  const iw = W / H > ti ? H * ti : W, ih = W / H > ti ? H : W / ti;
-  return { ox: (W - iw) / 2, oy: (H - ih) / 2, iw, ih };
-}
-
-/* Điểm trên mép chuông ở độ cao y (chuẩn hoá theo ảnh), bên trái hay phải */
-function mepChuong(y, ben) {
-  let tot = HINH.vien[0];
-  for (const v of HINH.vien) if (Math.abs(v[0] - y) < Math.abs(tot[0] - y)) tot = v;
-  return [ben < 0 ? tot[1] : tot[2], tot[0]];
-}
-
-/* ------------------------------------------------------------------ SỢI HUB
-   Mỗi hub là một sợi chấm toả ra từ thân sứa, đầu sợi gắn viên thuốc tên hub.
-   Dữ liệu nằm QUANH con sứa — ảnh giữ nguyên, không có chữ đè lên. */
-function soiHub(hub, ds, A, P, c, idx) {
-  const n = ds.length;
-  const C1 = [A[0] + (P[0] - A[0]) * 0.42, A[1] + (P[1] - A[1]) * 0.06];
-  const C2 = [A[0] + (P[0] - A[0]) * 0.72, A[1] + (P[1] - A[1]) * 0.86];
-  const tai = u => {
-    const k = 1 - u;
-    return [k * k * k * A[0] + 3 * k * k * u * C1[0] + 3 * k * u * u * C2[0] + u * u * u * P[0],
-            k * k * k * A[1] + 3 * k * k * u * C1[1] + 3 * k * u * u * C2[1] + u * u * u * P[1]];
-  };
-  let d = '';
-  for (let i = 0; i <= 48; i++) { const p = tai(i / 48); d += (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); }
-  let o = `<path d="${d}" fill="none" stroke="${c}" stroke-opacity=".22" stroke-width="1"/>
-           <circle cx="${A[0].toFixed(1)}" cy="${A[1].toFixed(1)}" r="3" fill="${c}" fill-opacity=".9"/>`;
-
-  ds.forEach((f, i) => {
-    const u = n > 1 ? 0.07 + (i / (n - 1)) * 0.86 : .5, p = tai(u);
-    const hf = bam(f.id || f.name || (hub + i)), rieng = String(f.rieng) === '1';
-    const r = rieng ? 1.6 : (hf % 9 === 0 ? 3.2 : (hf % 3 === 0 ? 2 : 2.5));
-    o += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${r}" fill="${rieng ? '#6b5a9e' : c}"
-            fill-opacity="${rieng ? .55 : .95}"
-            data-ten="${SB.esc(f.name)}" data-hub="${SB.esc(hub)}"${rieng ? ' data-rieng="1"' : ''}
-            style="animation:thoi ${(2.4 + (hf % 9) * .42).toFixed(1)}s ease-in-out ${((hf % 17) * .19).toFixed(2)}s infinite"/>`;
-  });
-  return o;
-}
-
-function vienThuoc(P, ben, chu, c) {
-  const rong = chu.length * 6.5 + 26, x = ben < 0 ? P[0] - rong : P[0];
-  return `<rect x="${x.toFixed(1)}" y="${(P[1] - 11).toFixed(1)}" width="${rong.toFixed(1)}" height="22" rx="11"
-            fill="#0a0620cc" stroke="${c}" stroke-opacity=".5"/>
-          <text x="${(x + rong / 2).toFixed(1)}" y="${(P[1] + 4).toFixed(1)}" text-anchor="middle"
-            font-size="10.5" fill="#efe6ff" font-family="Segoe UI,sans-serif">${SB.esc(chu)}</text>`;
-}
-
-/* ===================================================================== DỰNG */
 function ve(docs) {
-  const K = $('#khung'), svg = $('#lop');
-  const W = K.clientWidth || 1200, H = K.clientHeight || 700;
-  const { ox, oy, iw, ih } = khungAnh(W, H);
-  const A = (nx, ny) => [ox + nx * iw, oy + ny * ih];   // toạ độ trong ảnh → màn hình
-
   const by = {}, ds = [];
   docs.forEach(f => { const p = f.project || 'KHÁC'; if (!by[p]) { by[p] = []; ds.push(p); } by[p].push(f); });
   if (!ds.length) { $('#cho').textContent = 'Chưa có tài liệu nào.'; return; }
   ds.sort((a, b) => by[b].length - by[a].length);
 
-  // Chia đều hai bên, trong mỗi bên xếp hub nhỏ lên trên — hub to xuống dưới
-  // thì sợi dài hơn, vừa đủ chỗ rải hết tài liệu mà chấm không chồng nhau.
-  const ben = { '-1': [], '1': [] };
-  ds.forEach((h, i) => ben[i % 2 ? '1' : '-1'].push(h));
-  let than = '', thuoc = '';
-
-  [-1, 1].forEach(b => {
-    const cot = ben[String(b)].slice().reverse();        // nhỏ → lớn, trên → dưới
-    const n = cot.length;
-    const mepX = b < 0 ? Math.max(96, ox - 14) : Math.min(W - 96, ox + iw + 14);
-    cot.forEach((hub, i) => {
-      const t = n > 1 ? i / (n - 1) : .5;
-      const m = mepChuong(0.13 + t * 0.21, b);           // neo chạy dọc mép chuông
-      const a = A(m[0], m[1]);
-      const P = [mepX, H * (0.20 + t * 0.66)];
-      const c = mau(0.18 + nn(bam(hub), 100) * 0.8);
-      than += soiHub(hub, by[hub], a, P, c, i);
-      thuoc += vienThuoc(P, b, `${hub} · ${by[hub].length}`, c);
-    });
-  });
-
-  let nen = '';
-  for (let k = 0; k < 120; k++) {
-    const h = bam('nen' + k);
-    nen += `<circle cx="${(nn(h, 1000) * W).toFixed(0)}" cy="${(nn(h >> 10, 1000) * H).toFixed(0)}"
-             r="${(0.4 + (h >> 20) % 3 * .35).toFixed(1)}" fill="#9fb4ff" fill-opacity="${(.05 + (h >> 5) % 18 / 100).toFixed(2)}"/>`;
-  }
-
-  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-  svg.innerHTML = `<defs>
-      <filter id="sang" x="-50%" y="-50%" width="200%" height="200%">
-        <feGaussianBlur stdDeviation="2.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
-      </filter>
-    </defs>
-    ${nen}<g filter="url(#sang)">${than}</g>${thuoc}`;
+  const B = $('#bang');
+  B.innerHTML = ds.map(hub => {
+    const c = mau(0.18 + (bam(hub) % 100) / 100 * 0.8);
+    const li = by[hub].slice().sort((a, b) => String(a.name).localeCompare(String(b.name), 'vi'))
+      .map(f => `<li class="${String(f.rieng) === '1' ? 'khoa' : ''}" title="${SB.esc(f.name)}">${SB.esc(f.name)}</li>`).join('');
+    return `<details class="hub">
+      <summary><i class="cham" style="background:${c}"></i>
+        <span class="ten">${SB.esc(hub)}</span><span class="so">${by[hub].length}</span></summary>
+      <ul class="ds">${li}</ul></details>`;
+  }).join('');
+  B.hidden = false;
   $('#cho').style.display = 'none';
+
+  // Chỉ mở một nhánh tại một thời điểm — mở hết thì bảng dài loằng ngoằng
+  B.querySelectorAll('details').forEach(d => d.addEventListener('toggle', () => {
+    d.classList.toggle('mo', d.open);
+    if (d.open) B.querySelectorAll('details[open]').forEach(k => { if (k !== d) { k.open = false; k.classList.remove('mo'); } });
+  }));
 
   const coChu = docs.filter(f => SB.ghepText(f).trim()).length;
   const rieng = docs.filter(f => String(f.rieng) === '1').length;
   $('#tom').textContent = `${docs.length} tài liệu · ${ds.length} nhánh · ${coChu} đọc được chữ · ${rieng} riêng tư`;
 }
 
-$('#khung').addEventListener('mouseover', e => {
-  const c = e.target.closest('circle[data-ten]'), n = $('#nhan');
-  if (!c) { n.classList.remove('hien'); return; }
-  const r = c.getBoundingClientRect();
-  n.textContent = c.dataset.ten + '  ·  ' + c.dataset.hub + (c.dataset.rieng ? '  🔒' : '');
-  n.style.left = (r.left + r.width / 2) + 'px';
-  n.style.top = r.top + 'px';
-  n.classList.add('hien');
-});
-
-Promise.all([fetch('sua-hinh.json').then(r => r.json()), SB.ensureDocs()]).then(([hinh, d]) => {
-  HINH = hinh;
+SB.ensureDocs().then(d => {
   if (!d.length) { $('#cho').textContent = 'Chưa tải được danh mục. Nhập token ở trang chính rồi chạy đồng bộ.'; return; }
   ve(d);
-  let t; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => ve(d), 220); });
 }).catch(e => { $('#cho').textContent = 'Lỗi tải: ' + e.message; });
 </script>
 </body>
