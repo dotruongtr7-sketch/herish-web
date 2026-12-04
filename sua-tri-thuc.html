@@ -134,14 +134,16 @@ function mau(t) {
 
 /* 7 nút, bê nguyên tên/chữ/màu từ màn Ngân Hà cũ. `hub` là thư mục Drive
    tương ứng — bốn công cụ AI không có thư mục nên không có tài liệu. */
+/* Màu lấy theo đúng dải vòm chuông con sứa: lam ở đỉnh → tím → hồng sen ở
+   vành. Bộ màu cũ của Ngân Hà có cam, vàng, xanh lá nên chỏi hẳn với ảnh. */
 const NUT = [
-  { id:'herish',  ten:'HERISH',   chu:'H', mau:'#aa89ef', loai:'QUÀ TẶNG',        hub:'HERISH' },
-  { id:'cerish',  ten:'CERISH',   chu:'C', mau:'#71b3fa', loai:'THỜI TRANG',      hub:'CERISH' },
-  { id:'orish',   ten:'ORISH',    chu:'O', mau:'#58d3c1', loai:'MARKETING & SPA', hub:'ORISH' },
-  { id:'n8n',     ten:'N8N',      chu:'N', mau:'#f0ad57', loai:'TỰ ĐỘNG HÓA',     hub:null },
-  { id:'aiagent', ten:'AI AGENT', chu:'A', mau:'#ff86c7', loai:'TÁC NHÂN AI',     hub:null },
-  { id:'claude',  ten:'CLAUDE',   chu:'C', mau:'#f2d15b', loai:'LLM WORKSPACE',   hub:null },
-  { id:'openai',  ten:'OPENAI',   chu:'O', mau:'#68e4ff', loai:'MODEL/API',       hub:null },
+  { id:'herish',  ten:'HERISH',   chu:'H', mau:'#5ec8ff', loai:'QUÀ TẶNG',        hub:'HERISH' },
+  { id:'cerish',  ten:'CERISH',   chu:'C', mau:'#6d8cff', loai:'THỜI TRANG',      hub:'CERISH' },
+  { id:'orish',   ten:'ORISH',    chu:'O', mau:'#8a7bff', loai:'MARKETING & SPA', hub:'ORISH' },
+  { id:'n8n',     ten:'N8N',      chu:'N', mau:'#a86cf5', loai:'TỰ ĐỘNG HÓA',     hub:null },
+  { id:'aiagent', ten:'AI AGENT', chu:'A', mau:'#c060ec', loai:'TÁC NHÂN AI',     hub:null },
+  { id:'claude',  ten:'CLAUDE',   chu:'C', mau:'#e05cd8', loai:'LLM WORKSPACE',   hub:null },
+  { id:'openai',  ten:'OPENAI',   chu:'O', mau:'#ff6bc4', loai:'MODEL/API',       hub:null },
 ];
 
 let HINH = null, GAN = {};          // GAN: tên nút → sợi tua được gán

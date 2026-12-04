@@ -218,7 +218,7 @@ function render(){cancelAnimationFrame(raf);const full=data;globalDataset=full;
 function galaxyFrameBox(isFull=false){return `<section class="galaxy-shell ${isFull?'is-full':''}">
   <div class="galaxy-header"><div></div>
    <div class="galaxy-toolbar">${btn('⌕ Tìm chòm sao','galaxy-find','btn small')}${btn('◷ Tốc độ','galaxy-speed-integrated','btn small')}${btn('Ⅱ / ▶','galaxy-pause-integrated','btn small')}${btn(isFull?'⌂ Ngân Hà':'⛶ Xem rộng','galaxy-toggle','btn primary small')}</div></div>
-  <div class="galaxy-viewport"><iframe id="galaxyFrame" title="Sứa tri thức - mỗi chấm sáng là một tài liệu" loading="eager"></iframe><div class="brain-constellation" id="brainConstellation"></div></div>
+  <div class="galaxy-viewport"><iframe id="galaxyFrame" title="Sứa tri thức - mỗi chấm sáng là một tài liệu" loading="eager"></iframe></div>
   <div class="galaxy-foot"><span>● SỨA TRI THỨC ĐANG KẾT NỐI</span><span>Mỗi chấm trên tua là một tài liệu · rê chuột để xem tên</span><span>Hiệu ứng chuyển động</span></div>
  </section>`}
 function galaxyPage(){return galaxyFrameBox(true)}
