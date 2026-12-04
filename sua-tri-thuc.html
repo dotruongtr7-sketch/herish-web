@@ -40,13 +40,13 @@ const bam = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h * 33
    chứ không trơn như quả trứng. Nếp cuộn bám theo viền, điểm nơ-ron rải
    đều trong lòng não (loại điểm rơi ra ngoài) nên không tụ thành vòng. */
 function vienNao(cx, cy, rx, ry, ben) {
-  let d = '', n = 90;
+  // Luôn quét nửa phải (-90° → +90°) rồi lật sang trái bằng `ben`.
+  // Bản trước vừa đảo góc vừa lật toạ độ nên một bán cầu bị méo.
+  let d = '', n = 100;
   for (let i = 0; i <= n; i++) {
-    const a = -Math.PI / 2 + (i / n) * Math.PI * (ben > 0 ? 1 : -1);
-    const g = 1 + 0.052 * Math.sin(a * 6 + ben) + 0.034 * Math.sin(a * 11 - ben * 2) + 0.022 * Math.sin(a * 17);
-    const x = cx + Math.cos(a) * rx * g * ben * (ben > 0 ? 1 : -1) * (ben > 0 ? 1 : 1);
-    const y = cy + Math.sin(a) * ry * g;
-    d += (i ? 'L' : 'M') + (cx + Math.cos(a) * rx * g * ben).toFixed(1) + ' ' + y.toFixed(1);
+    const a = -Math.PI / 2 + (i / n) * Math.PI;
+    const g = 1 + 0.055 * Math.sin(a * 6 + ben) + 0.035 * Math.sin(a * 11 - ben * 2) + 0.02 * Math.sin(a * 17);
+    d += (i ? 'L' : 'M') + (cx + ben * Math.cos(a) * rx * g).toFixed(1) + ' ' + (cy + Math.sin(a) * ry * g).toFixed(1);
   }
   return d + 'Z';
 }
@@ -78,12 +78,12 @@ function veNao(cx, cy, rx, ry) {
           fill="url(#gNao)" stroke="#d8b4fe" stroke-opacity=".4" stroke-width="1.4"/>`;
 
   // Điểm nơ-ron rải trong lòng não
-  const diem = [];
-  for (let i = 0, t = 0; i < 300 && diem.length < 58; i++) {
-    const h = bam('nr' + i);
-    const px = ((h % 1000) / 1000 - .5) * 2, py = (((h >> 10) % 1000) / 1000 - .5) * 2;
-    if (px * px + py * py > 0.86) continue;               // loại điểm rơi ngoài não
-    diem.push([cx + px * rx * .93, cy + py * ry * .93]);
+  // Rải theo xoắn ốc góc vàng: đều khắp lòng não, không tụ cục.
+  // Bản trước băm tên liên tiếp nên các số ra gần nhau, điểm dồn thành một hàng.
+  const diem = [], N = 62, GA = 2.399963;
+  for (let i = 0; i < N; i++) {
+    const r = Math.sqrt((i + 0.5) / N) * 0.9, a = i * GA;
+    diem.push([cx + Math.cos(a) * rx * r, cy + Math.sin(a) * ry * r]);
   }
   let soi = '';
   diem.forEach((p, i) => {
@@ -107,7 +107,7 @@ function veNao(cx, cy, rx, ry) {
 function veTua(hub, ds, x0, y0, cao, mau, idx, W) {
   const n = Math.min(ds.length, 30);
   const h0 = bam(hub);
-  const nghieng = (x0 - W / 2) * 0.42;
+  const nghieng = (x0 - W / 2) * 0.22;   // buông gần như thẳng, chỉ loe nhẹ
   const bien = 10 + (h0 % 16), pha = (h0 % 628) / 100;
   const pt = [];
   for (let i = 0; i <= n; i++) {
@@ -129,7 +129,8 @@ function veTua(hub, ds, x0, y0, cao, mau, idx, W) {
             style="animation:thoi ${(2.3 + (hf % 9) * .36).toFixed(1)}s ease-in-out ${((hf % 13) * .2).toFixed(2)}s infinite"/>`;
   });
   const cuoi = pt[pt.length - 1];
-  o += `<text x="${cuoi[0].toFixed(1)}" y="${(cuoi[1] + 17).toFixed(1)}" text-anchor="middle"
+  // So le trên/dưới để nhãn hai tua cạnh nhau không chồng chữ
+  o += `<text x="${cuoi[0].toFixed(1)}" y="${(cuoi[1] + (idx % 2 ? 30 : 16)).toFixed(1)}" text-anchor="middle"
           font-size="9" fill="${mau}" fill-opacity=".9" letter-spacing="1.1"
           font-family="Segoe UI,sans-serif">${SB.esc(hub)} · ${ds.length}</text>`;
   return `<g style="animation:lac ${(5 + (idx % 4) * 1.1).toFixed(1)}s ease-in-out ${((idx % 6) * .6).toFixed(1)}s infinite;transform-origin:${x0.toFixed(0)}px ${y0.toFixed(0)}px">${o}</g>`;
@@ -143,18 +144,24 @@ function ve(docs) {
   docs.forEach(f => { const p = f.project || 'KHÁC'; if (!by[p]) { by[p] = []; ds.push(p); } by[p].push(f); });
   if (!ds.length) { host.innerHTML = '<div id="cho">Chưa có tài liệu nào.</div>'; return; }
   ds.sort((a, b) => by[b].length - by[a].length);
+  // Xếp lại kiểu "to ở giữa": tua dài nhất buông chính giữa, ngắn dần ra hai bên
+  // — đó mới là dáng con sứa. Xếp theo thứ tự to→nhỏ thì nó lệch hẳn một bên.
+  const xep = [];
+  ds.forEach((h, i) => { if (i % 2) xep.unshift(h); else xep.push(h); });
 
-  const cx = W / 2, cy = H * 0.20;
+  const cx = W / 2, cy = H * 0.27;
   const rx = Math.min(W * 0.17, 215), ry = rx * 0.78;
-  const P = ds.length;
+  const P = xep.length;
 
   // Tua mọc từ cung dưới của vòm não, trải trong khoảng 200°–340°
   let tua = '';
-  ds.forEach((hub, i) => {
+  xep.forEach((hub, i) => {
     const t = P > 1 ? i / (P - 1) : .5;
-    const a = Math.PI * (0.13 + t * 0.74);                 // từ trái sang phải dưới vòm
-    const x0 = cx + Math.cos(Math.PI - a) * rx * 0.92;
-    const y0 = cy + Math.sin(a) * ry * 0.92;
+    // Neo vào MÉP DƯỚI vòm não. Bản trước neo ở giữa thân nên tua mọc
+    // từ trong lòng não chui ra, trông như đâm xuyên qua.
+    const a = Math.PI * (0.12 + t * 0.76);
+    const x0 = cx - Math.cos(a) * rx * 0.95;
+    const y0 = cy + Math.sin(a) * ry * 0.70 + ry * 0.46;
     const cao = (H - y0 - 40) * (0.46 + Math.min(by[hub].length, 30) / 30 * 0.5);
     tua += veTua(hub, by[hub], x0, y0, cao, TIM[i % TIM.length], i, W);
   });
