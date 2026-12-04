@@ -7,20 +7,21 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
-body{background:#05060f;color:#e8e2ff;font-family:"Segoe UI",system-ui,sans-serif;overflow:hidden}
+body{background:#060414;color:#e8e2ff;font-family:"Segoe UI",system-ui,sans-serif;overflow:hidden}
 #sua{position:absolute;inset:0}
 #sua svg{position:absolute;inset:0;width:100%;height:100%;display:block}
-.nhan{position:absolute;transform:translate(-50%,-140%);background:#140b2ee6;border:1px solid #6b46c1;
-  color:#e9ddff;font-size:11px;padding:4px 9px;border-radius:7px;white-space:nowrap;pointer-events:none;
-  opacity:0;transition:opacity .14s;z-index:9;max-width:260px;overflow:hidden;text-overflow:ellipsis}
+.nhan{position:absolute;transform:translate(-50%,-150%);background:#190d35f2;border:1px solid #7c5cd6;
+  color:#efe6ff;font-size:11px;padding:5px 10px;border-radius:7px;white-space:nowrap;pointer-events:none;
+  opacity:0;transition:opacity .13s;z-index:9;max-width:300px;overflow:hidden;text-overflow:ellipsis}
 .nhan.hien{opacity:1}
-#dau{position:absolute;left:16px;top:14px;z-index:8;pointer-events:none}
-#dau b{display:block;font-size:12px;letter-spacing:.22em;color:#b9a3f5;font-weight:600}
-#dau small{display:block;font-size:10.5px;color:#6d5f9c;margin-top:3px;letter-spacing:.06em}
-#cho{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#6d5f9c;font-size:13px}
-.tua circle{cursor:pointer}
-@keyframes thoi{0%,100%{opacity:.5}50%{opacity:1}}
-@keyframes lac{0%,100%{transform:translateX(0)}50%{transform:translateX(5px)}}
+#dau{position:absolute;left:18px;top:15px;z-index:8;pointer-events:none}
+#dau b{display:block;font-size:12px;letter-spacing:.24em;color:#c3aaff;font-weight:600}
+#dau small{display:block;font-size:10.5px;color:#7a6ba8;margin-top:4px;letter-spacing:.05em}
+#cho{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#7a6ba8;font-size:13px}
+circle[data-ten]{cursor:pointer}
+circle[data-ten]:hover{stroke:#fff;stroke-width:1.6}
+@keyframes thoi{0%,100%{opacity:.45}50%{opacity:1}}
+@keyframes lac{0%,100%{transform:translateX(0) rotate(0)}50%{transform:translateX(6px) rotate(.4deg)}}
 </style>
 </head>
 <body>
@@ -31,140 +32,152 @@ body{background:#05060f;color:#e8e2ff;font-family:"Segoe UI",system-ui,sans-seri
 <script src="sb-kit.js"></script>
 <script>
 const $ = s => document.querySelector(s);
-const TIM = ['#b388ff','#9d6aff','#c4a0ff','#8b5cf6','#d8b4fe','#a78bfa','#7c5cd6','#e0c3fc','#9f7aea','#bb9df5','#8f6ede'];
-
-// Băm tên thành số cố định — để tua sứa lượn tự nhiên mà không nhảy chỗ mỗi lần vẽ lại.
+const TIM = ['#c4a0ff','#a78bfa','#d8b4fe','#9d6aff','#b388ff','#8b5cf6','#e0c3fc','#bb9df5','#9f7aea','#cbb2ff','#7c5cd6'];
 const bam = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h; };
 
-/** Vẽ bộ não: hai bán cầu, nếp cuộn, rồi mạng nơ-ron sáng bên trong. */
-function veNao(cx, cy, w) {
-  const h = w * 0.74, s = w / 100;
-  let o = '';
-
-  // Hai bán cầu
-  const trai = `M${cx} ${cy - h * .48} C${cx - w * .20} ${cy - h * .56},${cx - w * .46} ${cy - h * .34},${cx - w * .47} ${cy - h * .02}
-     C${cx - w * .48} ${cy + h * .26},${cx - w * .28} ${cy + h * .46},${cx - w * .08} ${cy + h * .44}
-     L${cx} ${cy + h * .42} Z`;
-  const phai = `M${cx} ${cy - h * .48} C${cx + w * .20} ${cy - h * .56},${cx + w * .46} ${cy - h * .34},${cx + w * .47} ${cy - h * .02}
-     C${cx + w * .48} ${cy + h * .26},${cx + w * .28} ${cy + h * .46},${cx + w * .08} ${cy + h * .44}
-     L${cx} ${cy + h * .42} Z`;
-  o += `<path d="${trai}" fill="url(#gNao)" stroke="#c4a0ff" stroke-opacity=".55" stroke-width="${1.1 * s}"/>`;
-  o += `<path d="${phai}" fill="url(#gNao)" stroke="#c4a0ff" stroke-opacity=".55" stroke-width="${1.1 * s}"/>`;
-
-  // Nếp cuộn não
-  for (let i = 0; i < 7; i++) {
-    const y = cy - h * .36 + (i / 6) * h * .68;
-    const b = w * (.40 - Math.abs(i - 3) * .045);
-    o += `<path d="M${cx - b} ${y} C${cx - b * .45} ${y - h * .07},${cx - b * .18} ${y + h * .06},${cx} ${y}
-            C${cx + b * .18} ${y - h * .06},${cx + b * .45} ${y + h * .07},${cx + b} ${y}"
-            fill="none" stroke="#d8b4fe" stroke-opacity=".30" stroke-width="${0.85 * s}" stroke-linecap="round"/>`;
+/* ------------------------------------------------------------------ BỘ NÃO
+   Vẽ viền gồ ghề bằng toạ độ cực có sóng — cho ra dáng vỏ não cuộn,
+   chứ không trơn như quả trứng. Nếp cuộn bám theo viền, điểm nơ-ron rải
+   đều trong lòng não (loại điểm rơi ra ngoài) nên không tụ thành vòng. */
+function vienNao(cx, cy, rx, ry, ben) {
+  let d = '', n = 90;
+  for (let i = 0; i <= n; i++) {
+    const a = -Math.PI / 2 + (i / n) * Math.PI * (ben > 0 ? 1 : -1);
+    const g = 1 + 0.052 * Math.sin(a * 6 + ben) + 0.034 * Math.sin(a * 11 - ben * 2) + 0.022 * Math.sin(a * 17);
+    const x = cx + Math.cos(a) * rx * g * ben * (ben > 0 ? 1 : -1) * (ben > 0 ? 1 : 1);
+    const y = cy + Math.sin(a) * ry * g;
+    d += (i ? 'L' : 'M') + (cx + Math.cos(a) * rx * g * ben).toFixed(1) + ' ' + y.toFixed(1);
   }
-  // Rãnh giữa hai bán cầu
-  o += `<path d="M${cx} ${cy - h * .48} L${cx} ${cy + h * .42}" stroke="#e0c3fc" stroke-opacity=".40" stroke-width="${1.1 * s}"/>`;
-
-  // Mạng nơ-ron: điểm sáng + sợi nối
-  const diem = [];
-  for (let i = 0; i < 44; i++) {
-    const hh = bam('nao' + i);
-    const a = (i / 44) * Math.PI * 2 + (hh % 100) / 320;
-    const r = .12 + ((hh >> 6) % 100) / 100 * .33;
-    diem.push([cx + Math.cos(a) * w * r * (1 + ((hh >> 3) % 20) / 90), cy + Math.sin(a) * h * r * .92]);
-  }
-  for (let i = 0; i < diem.length; i++) {
-    const j = (i * 7 + 3) % diem.length, k = (i * 13 + 5) % diem.length;
-    for (const t of [j, k]) {
-      o += `<line x1="${diem[i][0].toFixed(1)}" y1="${diem[i][1].toFixed(1)}" x2="${diem[t][0].toFixed(1)}" y2="${diem[t][1].toFixed(1)}"
-              stroke="#c9a6ff" stroke-opacity=".22" stroke-width="${0.5 * s}"/>`;
-    }
-  }
-  diem.forEach((d, i) => {
-    const to = 1.1 + (i % 4) * 0.55;
-    o += `<circle cx="${d[0].toFixed(1)}" cy="${d[1].toFixed(1)}" r="${(to * s).toFixed(2)}" fill="#f0e4ff"
-            style="animation:thoi ${(2.2 + (i % 7) * .42).toFixed(1)}s ease-in-out ${(i % 11) * .27}s infinite"/>`;
-  });
-
-  return `<g filter="url(#sang)">${o}</g>`;
+  return d + 'Z';
 }
 
-/** Một tua sứa: chuỗi chấm buông xuống, lượn sóng. */
-function veTua(hub, dsFile, x0, y0, cao, mau, idx, W) {
-  const n = Math.min(dsFile.length, 26);
-  const h0 = bam(hub);
-  const lech = ((h0 % 100) / 100 - .5) * W * .05;
-  const bien = 9 + (h0 % 14);            // biên độ lượn
-  const pha = (h0 % 628) / 100;
-  let diem = [];
-  for (let i = 0; i <= n; i++) {
-    const t = i / Math.max(n, 1);
-    const y = y0 + t * cao;
-    const x = x0 + lech * t + Math.sin(pha + t * 5.2) * bien * (0.35 + t);
-    diem.push([x, y]);
-  }
-  let d = `M${diem[0][0].toFixed(1)} ${diem[0][1].toFixed(1)}`;
-  for (let i = 1; i < diem.length; i++) d += ` L${diem[i][0].toFixed(1)} ${diem[i][1].toFixed(1)}`;
-
-  let o = `<path d="${d}" fill="none" stroke="${mau}" stroke-opacity=".34" stroke-width="1.5"/>`;
-  dsFile.slice(0, n).forEach((f, i) => {
-    const p = diem[i + 1];
-    const hf = bam(String(f.id || f.name || i));
-    const r = f.rieng ? 2.4 : (hf % 6 === 0 ? 4.6 : (hf % 3 === 0 ? 2.6 : 3.4));
-    const mo = f.rieng ? .45 : .95;
-    o += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${r}" fill="${mau}" fill-opacity="${mo}"
-            data-ten="${SB.esc(f.name)}" data-hub="${SB.esc(hub)}"
-            style="animation:thoi ${(2.4 + (hf % 9) * .35).toFixed(1)}s ease-in-out ${(hf % 13) * .21}s infinite"/>`;
+function veNao(cx, cy, rx, ry) {
+  let o = '';
+  // Hai bán cầu
+  [1, -1].forEach(ben => {
+    o += `<path d="${vienNao(cx, cy, rx, ry, ben)}" fill="url(#gNao)" stroke="#d8b4fe" stroke-opacity=".5" stroke-width="1.6"/>`;
   });
-  // Đầu tua: chấm to gắn vào thân não
-  o += `<circle cx="${x0.toFixed(1)}" cy="${y0.toFixed(1)}" r="5.5" fill="${mau}"/>`;
-  o += `<text x="${x0.toFixed(1)}" y="${(y0 - 13).toFixed(1)}" text-anchor="middle"
-          font-size="9.5" fill="${mau}" fill-opacity=".85" letter-spacing="1"
-          font-family="Segoe UI,sans-serif">${SB.esc(hub)}</text>`;
-  const sway = (idx % 3) * .9 + 4;
-  return `<g class="tua" style="animation:lac ${sway.toFixed(1)}s ease-in-out ${(idx % 5) * .5}s infinite">${o}</g>`;
+  // Nếp cuộn: những đường uốn lượn bám theo viền, càng vào trong càng ngắn
+  for (let L = 0; L < 5; L++) {
+    const k = 0.84 - L * 0.16;
+    [1, -1].forEach(ben => {
+      let d = '';
+      for (let i = 0; i <= 54; i++) {
+        const a = -Math.PI / 2 + (i / 54) * Math.PI;
+        const g = 1 + 0.07 * Math.sin(a * 7 + L * 1.7 + ben) + 0.045 * Math.sin(a * 13 - L);
+        d += (i ? 'L' : 'M') + (cx + Math.cos(a) * rx * k * g * ben).toFixed(1) + ' ' + (cy + Math.sin(a) * ry * k * g).toFixed(1);
+      }
+      o += `<path d="${d}" fill="none" stroke="#e9d5ff" stroke-opacity="${(0.30 - L * 0.04).toFixed(2)}" stroke-width="1.15" stroke-linecap="round"/>`;
+    });
+  }
+  // Rãnh giữa
+  o += `<path d="M${cx} ${(cy - ry).toFixed(1)} L${cx} ${(cy + ry * .98).toFixed(1)}" stroke="#f3e8ff" stroke-opacity=".45" stroke-width="2"/>`;
+  // Thân não dưới
+  o += `<path d="M${(cx - rx * .13).toFixed(1)} ${(cy + ry * .9).toFixed(1)}
+          Q${cx} ${(cy + ry * 1.3).toFixed(1)},${(cx + rx * .13).toFixed(1)} ${(cy + ry * .9).toFixed(1)}"
+          fill="url(#gNao)" stroke="#d8b4fe" stroke-opacity=".4" stroke-width="1.4"/>`;
+
+  // Điểm nơ-ron rải trong lòng não
+  const diem = [];
+  for (let i = 0, t = 0; i < 300 && diem.length < 58; i++) {
+    const h = bam('nr' + i);
+    const px = ((h % 1000) / 1000 - .5) * 2, py = (((h >> 10) % 1000) / 1000 - .5) * 2;
+    if (px * px + py * py > 0.86) continue;               // loại điểm rơi ngoài não
+    diem.push([cx + px * rx * .93, cy + py * ry * .93]);
+  }
+  let soi = '';
+  diem.forEach((p, i) => {
+    [(i * 5 + 2) % diem.length, (i * 11 + 7) % diem.length].forEach(t => {
+      const q = diem[t], dx = p[0] - q[0], dy = p[1] - q[1];
+      if (Math.hypot(dx, dy) > rx * .75) return;          // bỏ sợi dài vắt ngang
+      soi += `<line x1="${p[0].toFixed(1)}" y1="${p[1].toFixed(1)}" x2="${q[0].toFixed(1)}" y2="${q[1].toFixed(1)}" stroke="#d6bcff" stroke-opacity=".20" stroke-width=".8"/>`;
+    });
+  });
+  let cham = '';
+  diem.forEach((p, i) => {
+    cham += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${(1.3 + (i % 4) * .75).toFixed(2)}" fill="#f6edff"
+              style="animation:thoi ${(2 + (i % 8) * .4).toFixed(1)}s ease-in-out ${((i % 13) * .26).toFixed(2)}s infinite"/>`;
+  });
+  return `<g filter="url(#sang)">${o}${soi}${cham}</g>`;
+}
+
+/* ----------------------------------------------------------------- TUA SỨA
+   Mọc từ mép dưới vòm não, buông xuống và lượn mềm. Hub nhiều tài liệu
+   thì tua dài hơn — nhìn phát biết chỗ nào dày chỗ nào mỏng. */
+function veTua(hub, ds, x0, y0, cao, mau, idx, W) {
+  const n = Math.min(ds.length, 30);
+  const h0 = bam(hub);
+  const nghieng = (x0 - W / 2) * 0.42;
+  const bien = 10 + (h0 % 16), pha = (h0 % 628) / 100;
+  const pt = [];
+  for (let i = 0; i <= n; i++) {
+    const t = i / Math.max(n, 1), e = t * t;
+    pt.push([x0 + nghieng * e + Math.sin(pha + t * 4.6) * bien * (0.3 + t), y0 + t * cao]);
+  }
+  let d = `M${pt[0][0].toFixed(1)} ${pt[0][1].toFixed(1)}`;
+  for (let i = 1; i < pt.length; i++) {
+    const a = pt[i - 1], b = pt[i];
+    d += ` Q${a[0].toFixed(1)} ${((a[1] + b[1]) / 2).toFixed(1)},${b[0].toFixed(1)} ${b[1].toFixed(1)}`;
+  }
+  let o = `<path d="${d}" fill="none" stroke="${mau}" stroke-opacity=".38" stroke-width="1.6" stroke-linecap="round"/>`;
+  ds.slice(0, n).forEach((f, i) => {
+    const p = pt[i + 1], hf = bam(String(f.id || f.name || i));
+    const rieng = String(f.rieng) === '1';
+    const r = rieng ? 2.3 : (hf % 6 === 0 ? 5 : (hf % 3 === 0 ? 2.8 : 3.6));
+    o += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${r}" fill="${mau}" fill-opacity="${rieng ? .42 : .95}"
+            data-ten="${SB.esc(f.name)}" data-hub="${SB.esc(hub)}"${rieng ? ' data-rieng="1"' : ''}
+            style="animation:thoi ${(2.3 + (hf % 9) * .36).toFixed(1)}s ease-in-out ${((hf % 13) * .2).toFixed(2)}s infinite"/>`;
+  });
+  const cuoi = pt[pt.length - 1];
+  o += `<text x="${cuoi[0].toFixed(1)}" y="${(cuoi[1] + 17).toFixed(1)}" text-anchor="middle"
+          font-size="9" fill="${mau}" fill-opacity=".9" letter-spacing="1.1"
+          font-family="Segoe UI,sans-serif">${SB.esc(hub)} · ${ds.length}</text>`;
+  return `<g style="animation:lac ${(5 + (idx % 4) * 1.1).toFixed(1)}s ease-in-out ${((idx % 6) * .6).toFixed(1)}s infinite;transform-origin:${x0.toFixed(0)}px ${y0.toFixed(0)}px">${o}</g>`;
 }
 
 function ve(docs) {
   const host = $('#sua');
   const W = host.clientWidth || 1200, H = host.clientHeight || 700;
 
-  const by = {}, thuTu = [];
-  docs.forEach(f => { const p = f.project || 'KHÁC'; if (!by[p]) { by[p] = []; thuTu.push(p); } by[p].push(f); });
-  thuTu.sort((a, b) => by[b].length - by[a].length);
-  if (!thuTu.length) { host.innerHTML = '<div id="cho">Chưa có tài liệu nào.</div>'; return; }
+  const by = {}, ds = [];
+  docs.forEach(f => { const p = f.project || 'KHÁC'; if (!by[p]) { by[p] = []; ds.push(p); } by[p].push(f); });
+  if (!ds.length) { host.innerHTML = '<div id="cho">Chưa có tài liệu nào.</div>'; return; }
+  ds.sort((a, b) => by[b].length - by[a].length);
 
-  const cx = W / 2, cyNao = H * 0.21, wNao = Math.min(W * 0.30, 330);
-  const P = thuTu.length;
-  const rong = Math.min(W * 0.86, 1240);
-  const trai = cx - rong / 2;
+  const cx = W / 2, cy = H * 0.20;
+  const rx = Math.min(W * 0.17, 215), ry = rx * 0.78;
+  const P = ds.length;
 
+  // Tua mọc từ cung dưới của vòm não, trải trong khoảng 200°–340°
   let tua = '';
-  thuTu.forEach((hub, i) => {
-    const mau = TIM[i % TIM.length];
-    const x0 = trai + (P > 1 ? (i / (P - 1)) * rong : rong / 2);
-    const y0 = cyNao + wNao * 0.30 + Math.abs(x0 - cx) / rong * 46;
-    const cao = (H - y0) * (0.52 + Math.min(by[hub].length, 26) / 26 * 0.42);
-    tua += veTua(hub, by[hub], x0, y0, cao, mau, i, W);
+  ds.forEach((hub, i) => {
+    const t = P > 1 ? i / (P - 1) : .5;
+    const a = Math.PI * (0.13 + t * 0.74);                 // từ trái sang phải dưới vòm
+    const x0 = cx + Math.cos(Math.PI - a) * rx * 0.92;
+    const y0 = cy + Math.sin(a) * ry * 0.92;
+    const cao = (H - y0 - 40) * (0.46 + Math.min(by[hub].length, 30) / 30 * 0.5);
+    tua += veTua(hub, by[hub], x0, y0, cao, TIM[i % TIM.length], i, W);
   });
 
-  // Nền sao li ti
   let nen = '';
-  for (let k = 0; k < 150; k++) {
+  for (let k = 0; k < 170; k++) {
     const hk = bam('nen' + k);
     nen += `<circle cx="${((hk % 1000) / 1000 * W).toFixed(0)}" cy="${(((hk >> 10) % 1000) / 1000 * H).toFixed(0)}"
-             r="${(0.5 + ((hk >> 20) % 3) * .4).toFixed(1)}" fill="#cbb8ff" fill-opacity="${(.08 + ((hk >> 5) % 24) / 100).toFixed(2)}"/>`;
+             r="${(0.4 + ((hk >> 20) % 3) * .4).toFixed(1)}" fill="#d9c8ff" fill-opacity="${(.07 + ((hk >> 5) % 22) / 100).toFixed(2)}"/>`;
   }
 
   host.innerHTML = `<svg viewBox="0 0 ${W} ${H}">
     <defs>
-      <radialGradient id="gNao"><stop offset="0%" stop-color="#7c3aed" stop-opacity=".58"/><stop offset="100%" stop-color="#3b1d6e" stop-opacity=".30"/></radialGradient>
-      <radialGradient id="gHao"><stop offset="0%" stop-color="#a78bfa" stop-opacity=".30"/><stop offset="100%" stop-color="#a78bfa" stop-opacity="0"/></radialGradient>
-      <filter id="sang" x="-55%" y="-55%" width="210%" height="210%">
-        <feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+      <radialGradient id="gNao"><stop offset="0%" stop-color="#8b5cf6" stop-opacity=".62"/><stop offset="70%" stop-color="#5b21b6" stop-opacity=".40"/><stop offset="100%" stop-color="#2e1065" stop-opacity=".26"/></radialGradient>
+      <radialGradient id="gHao"><stop offset="0%" stop-color="#a78bfa" stop-opacity=".26"/><stop offset="100%" stop-color="#a78bfa" stop-opacity="0"/></radialGradient>
+      <filter id="sang" x="-60%" y="-60%" width="220%" height="220%">
+        <feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
       </filter>
     </defs>
     ${nen}
-    <circle cx="${cx}" cy="${cyNao}" r="${wNao * 0.95}" fill="url(#gHao)"/>
+    <ellipse cx="${cx}" cy="${cy}" rx="${(rx * 1.9).toFixed(0)}" ry="${(ry * 2.1).toFixed(0)}" fill="url(#gHao)"/>
     ${tua}
-    ${veNao(cx, cyNao, wNao)}
+    ${veNao(cx, cy, rx, ry)}
   </svg>`;
 
   const coChu = docs.filter(f => SB.ghepText(f).trim()).length;
@@ -172,13 +185,11 @@ function ve(docs) {
   $('#tom').textContent = `${docs.length} tài liệu · ${P} tua · ${coChu} đọc được chữ · ${rieng} riêng tư`;
 }
 
-// Rê chuột vào chấm nào thì hiện tên tài liệu đó
 $('#sua').addEventListener('mouseover', e => {
-  const c = e.target.closest('circle[data-ten]');
-  const n = $('#nhan');
+  const c = e.target.closest('circle[data-ten]'), n = $('#nhan');
   if (!c) { n.classList.remove('hien'); return; }
   const r = c.getBoundingClientRect();
-  n.textContent = c.dataset.ten + '  ·  ' + c.dataset.hub;
+  n.textContent = c.dataset.ten + '  ·  ' + c.dataset.hub + (c.dataset.rieng ? '  🔒' : '');
   n.style.left = (r.left + r.width / 2) + 'px';
   n.style.top = r.top + 'px';
   n.classList.add('hien');
