@@ -175,6 +175,51 @@ const NUT = [
 
 let HINH = null, GAN = {};          // GAN: tên nút → sợi tua được gán
 
+/* Làm mượt đường tua. Bộ dò lấy tâm vệt sáng theo TỪNG DÒNG ảnh nên toạ độ
+   có rung lăn tăn; nối thẳng giữa các điểm là ra zigzag gãy khúc.
+   Trung bình trượt 5 điểm khử rung mà vẫn bám đúng sợi. */
+function lamMuot(ds, k = 2) {
+  return ds.map((_, i) => {
+    let x = 0, y = 0, m = 0;
+    for (let j = Math.max(0, i - k); j <= Math.min(ds.length - 1, i + k); j++) { x += ds[j][0]; y += ds[j][1]; m++; }
+    return [x / m, y / m];
+  });
+}
+
+/* Dọn đường tua trước khi vẽ, ba bước:
+   1. Lọc trung vị 3 điểm — giết các gai đơn lẻ do bộ dò bắt nhầm sang sợi
+      bên cạnh ở chỗ hai tua cắt nhau (đo được chỗ gấp tới 176°).
+   2. Trung bình trượt 9 điểm — khử rung lăn tăn.
+   3. Rút còn đúng 9 điểm cho cả sợi. Đây mới là bước ăn thua: bước nhảy
+      sai của bộ dò to gấp 10 lần bước thường (17px so với 1,5px), lọc kiểu
+      gì cũng còn dấu. Ít điểm thì Catmull-Rom KHÔNG THỂ tạo ra góc gấp —
+      dây nối vốn chỉ cần dáng tua, không cần bám từng gợn. */
+function donDuong(ds) {
+  const tv = ds.map((p, i) => {
+    if (i === 0 || i === ds.length - 1) return p;
+    const x = [ds[i-1][0], p[0], ds[i+1][0]].sort((a, b) => a - b)[1];
+    const y = [ds[i-1][1], p[1], ds[i+1][1]].sort((a, b) => a - b)[1];
+    return [x, y];
+  });
+  const mu = lamMuot(tv, 7), N = 8, ra = [];
+  for (let i = 0; i < N; i++) ra.push(mu[Math.round(i / (N - 1) * (mu.length - 1))]);
+  return ra;
+}
+
+/* Catmull-Rom đổi sang Bézier: nối bằng đường cong thay vì đoạn thẳng.
+   Đây mới là thứ khử hẳn cảm giác "gãy" — làm mượt thôi chưa đủ. */
+function duongCong(p) {
+  if (p.length < 3) return p.map((q, i) => (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join('');
+  let d = `M${p[0][0].toFixed(1)} ${p[0][1].toFixed(1)}`;
+  for (let i = 0; i < p.length - 1; i++) {
+    const a = p[Math.max(0, i - 1)], b = p[i], c = p[i + 1], e = p[Math.min(p.length - 1, i + 2)];
+    d += `C${(b[0] + (c[0]-a[0])/6).toFixed(1)} ${(b[1] + (c[1]-a[1])/6).toFixed(1)},`
+       + `${(c[0] - (e[0]-b[0])/6).toFixed(1)} ${(c[1] - (e[1]-b[1])/6).toFixed(1)},`
+       + `${c[0].toFixed(1)} ${c[1].toFixed(1)}`;
+  }
+  return d;
+}
+
 function diemTren(soi, u) {
   const i = Math.min(soi.length - 2, Math.max(0, Math.floor(u * (soi.length - 1))));
   const k = u * (soi.length - 1) - i, a = soi[i], b = soi[i + 1];
@@ -247,26 +292,36 @@ function veNoi() {
 
   let d = '', hat = '';
   $('#rail').querySelectorAll('.nut').forEach((b, i) => {
-    const soi = GAN[b.dataset.id];
-    if (!soi) return;
-    const chan = viTri(b);
-    const cuoi = toa(soi[soi.length - 1]);                 // đuôi tua, phía dưới con sứa
-    // Buông từ thân sứa xuống theo đúng sợi tua, rồi nối tiếp xuống tận nút
-    let p = `M${toa(soi[0])[0].toFixed(1)} ${toa(soi[0])[1].toFixed(1)}`;
-    for (let k = 1; k < soi.length; k++) { const q = toa(soi[k]); p += `L${q[0].toFixed(1)} ${q[1].toFixed(1)}`; }
-    p += ` C${cuoi[0].toFixed(1)} ${(cuoi[1] + 46).toFixed(1)},`
-       + `${chan[0].toFixed(1)} ${(chan[1] - 46).toFixed(1)},${chan[0].toFixed(1)} ${chan[1].toFixed(1)}`;
+    const g = GAN[b.dataset.id];
+    if (!g) return;
+    const chan = viTri(b), c = g.mau;
+    // Điểm trên sợi tua (đã làm mượt) + hai điểm dẫn xuống nút, rồi vẽ CẢ
+    // CHUỖI bằng một đường cong liền — nối riêng từng đoạn thì chỗ giao bị gấp.
+    const pts = donDuong(g.soi).map(toa);
+    // Phần tua vẽ bằng Catmull-Rom, rồi NỐI THÊM đúng một đoạn Bézier xuống
+    // nút. Nhét điểm dẫn vào chuỗi Catmull-Rom thì nó "đuổi theo" điểm đó và
+    // vọt lố — đo được chỗ gấp 87°. Bézier có tay nắm trùng hướng tua ở đầu
+    // và thẳng đứng ở cuối thì khớp trơn, không vọt.
+    const cuoi = pts[pts.length - 1], truoc = pts[pts.length - 2];
+    const hx = cuoi[0] - truoc[0], hy = cuoi[1] - truoc[1], dai = Math.hypot(hx, hy) || 1;
+    const xa = Math.hypot(chan[0] - cuoi[0], chan[1] - cuoi[1]);
+    const t1 = Math.min(xa * 0.42, 95);                  // tay nắm nối dài theo hướng tua
+    const p = duongCong(pts)
+      + `C${(cuoi[0] + hx/dai*t1).toFixed(1)} ${(cuoi[1] + hy/dai*t1).toFixed(1)},`
+      + `${chan[0].toFixed(1)} ${(chan[1] - xa * 0.45).toFixed(1)},`
+      + `${chan[0].toFixed(1)} ${chan[1].toFixed(1)}`;
 
-    // Tua vàng như sợi thân não giữa bụng sứa: nét đặc mờ + nét chấm sáng
-    d += `<path d="${p}" fill="none" stroke="#ff9d2e" stroke-opacity=".26" stroke-width="2.4" stroke-linecap="round"/>
-          <path id="day${i}" d="${p}" fill="none" stroke="#ffd27a" stroke-opacity=".8" stroke-width="1.35"
-            stroke-linecap="round" stroke-dasharray="0.1 7"/>`;
+    // Dựng như tua thật: quầng mờ dày lót dưới, lõi sáng mảnh, chấm chạy phủ trên
+    d += `<path d="${p}" fill="none" stroke="${c}" stroke-opacity=".16" stroke-width="4.5" stroke-linecap="round"/>
+          <path d="${p}" fill="none" stroke="${c}" stroke-opacity=".55" stroke-width="1.5" stroke-linecap="round"/>
+          <path id="day${i}" d="${p}" fill="none" stroke="#fff" stroke-opacity=".42" stroke-width="1.5"
+            stroke-linecap="round" stroke-dasharray="0.1 8"/>`;
 
     if (DIU) return;                                       // tôn trọng chế độ giảm chuyển động
     const n = 4, chu = 6.5 + nn(bam(b.dataset.id), 40) * 3;
     for (let k = 0; k < n; k++) {
       // keyPoints 1→0: hạt chạy NGƯỢC đường, tức từ nút bay lên vào con sứa
-      hat += `<circle r="${(1.6 + (k % 2) * 1).toFixed(1)}" fill="#ffe3a8" fill-opacity=".95">
+      hat += `<circle r="${(1.7 + (k % 2) * 1).toFixed(1)}" fill="${c}" fill-opacity=".95">
         <animateMotion dur="${chu.toFixed(1)}s" begin="${(k * chu / n).toFixed(2)}s" repeatCount="indefinite"
           keyPoints="1;0" keyTimes="0;1" calcMode="linear"><mpath href="#day${i}"/></animateMotion>
         <animate attributeName="fill-opacity" dur="${chu.toFixed(1)}s" begin="${(k * chu / n).toFixed(2)}s"
@@ -286,13 +341,15 @@ function ve(docs) {
   if (!ds.length) { $('#tom').textContent = 'Chưa có tài liệu nào.'; return; }
   ds.sort((a, b) => by[b].length - by[a].length);
 
-  const tua = HINH.soi.slice().sort((a, b) => b.length - a.length);
+  // Ghép sợi với màu thật của nó đọc từ ảnh, rồi mới xếp dài → ngắn
+  const tua = HINH.soi.map((s, k) => ({ soi: s, mau: (HINH.mau && HINH.mau[k]) || '#c9a6ff' }))
+                      .sort((a, b) => b.soi.length - a.soi.length);
   const toa = ([x, y]) => [x * HINH.w, y * HINH.h];
   const cuaHub = {};
 
   let o = '';
   ds.forEach((hub, i) => {
-    const soi = tua[i % tua.length]; cuaHub[hub] = soi;
+    const t = tua[i % tua.length], soi = t.soi; cuaHub[hub] = t;
     const c = mau(0.1 + nn(bam(hub), 100) * 0.9), n = by[hub].length;
     const g = toa(soi[0]);
     o += `<circle cx="${g[0].toFixed(0)}" cy="${(g[1]-14).toFixed(0)}" r="9" fill="${c}"
@@ -315,7 +372,7 @@ function ve(docs) {
   // Nút có thư mục thì cắm vào đúng sợi tua đang giữ tài liệu của nó;
   // bốn công cụ AI cắm vào các sợi còn trống.
   const daDung = new Set(Object.values(cuaHub));
-  const con = tua.filter(s => !daDung.has(s));
+  const con = tua.filter(t => !daDung.has(t));
   let j = 0;
   GAN = {};
   NUT.forEach(n => { GAN[n.id] = (n.hub && cuaHub[n.hub]) || con[j++ % Math.max(con.length, 1)]; });
