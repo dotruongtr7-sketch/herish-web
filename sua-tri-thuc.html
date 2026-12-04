@@ -175,6 +175,21 @@ const NUT = [
 ];
 
 let HINH = null, GAN = {};          // GAN: tên nút → sợi tua được gán
+let TRUC = 0;                       // chỉ số sợi trụ vàng giữa bụng sứa
+
+/* Tìm sợi trụ vàng: ấm nhất (đỏ trội hơn lam), gần tâm ngang nhất, dài nhất.
+   Không ghi cứng chỉ số vì dò lại ảnh là thứ tự đổi. */
+function timTruc() {
+  let tot = 0, diem = -1;
+  HINH.soi.forEach((s, k) => {
+    const m = HINH.mau && HINH.mau[k] || '#ffffff';
+    const am = parseInt(m.slice(1, 3), 16) - parseInt(m.slice(5, 7), 16);
+    if (am < 60) return;                                  // không đủ ấm thì bỏ
+    const v = am / 255 * .45 + (1 - Math.abs(s[0][0] - .5) * 2) * .35 + Math.min(1, s.length / 150) * .2;
+    if (v > diem) { diem = v; tot = k; }
+  });
+  return tot;
+}
 
 /* Làm mượt đường tua. Bộ dò lấy tâm vệt sáng theo TỪNG DÒNG ảnh nên toạ độ
    có rung lăn tăn; nối thẳng giữa các điểm là ra zigzag gãy khúc.
@@ -285,14 +300,48 @@ function veNoi() {
   const viTri = b => { const r = b.getBoundingClientRect();
     return [r.left - goc.left + r.width / 2, r.top - goc.top - 7]; };
 
+  const rail = $('#rail').getBoundingClientRect();
+  const dayRail = rail.top - goc.top;
+
+  /* Kéo dài tua tím xuống dưới ảnh: đi tiếp theo hướng sợi đang chạy, lượn
+     nhẹ, rồi mờ dần. Tua trong ảnh là bitmap nên không kéo dài được —
+     phải vẽ thêm đoạn nối, lấy đúng màu sợi đọc từ ảnh để liền mạch. */
+  let keo = '';
+  HINH.soi.forEach((s, k) => {
+    if (k === TRUC) return;                              // sợi trụ vàng để dành
+    const pts = donDuong(s).map(toa);
+    const cuoi = pts[pts.length - 1], truoc = pts[pts.length - 2];
+    const hx = cuoi[0] - truoc[0], hy = cuoi[1] - truoc[1], dai = Math.hypot(hx, hy) || 1;
+    const sau = dayRail - 26 - cuoi[1];
+    if (sau < 40) return;
+    const h = bam('kd' + k), lech = (nn(h, 101) - .5) * 110, pha = nn(h >> 7, 628) / 100;
+    const ext = [cuoi];
+    for (let i = 1; i <= 6; i++) {
+      const u = i / 6;
+      ext.push([cuoi[0] + hx / dai * sau * u * 0.45 + lech * u * u + Math.sin(pha + u * 3.6) * 16 * u,
+                cuoi[1] + sau * u]);
+    }
+    keo += `<path d="${duongCong(ext)}" fill="none" stroke="${HINH.mau[k] || '#c9a6ff'}"
+              stroke-opacity=".5" stroke-width="1.7" stroke-linecap="round"/>`;
+  });
+
+  // Sợi trụ vàng — 7 dây đều mọc ra từ đây rồi mới toả về 7 dự án
+  const truc = donDuong(HINH.soi[TRUC]).map(toa);
+  const trucCuoi = truc[truc.length - 1];
+
   let d = '', hat = '';
   $('#rail').querySelectorAll('.nut').forEach((b, i) => {
-    const g = GAN[b.dataset.id];
-    if (!g) return;
     const chan = viTri(b);        // dây dùng tông vàng cố định, không lấy màu sợi tua
     // Điểm trên sợi tua (đã làm mượt) + hai điểm dẫn xuống nút, rồi vẽ CẢ
     // CHUỖI bằng một đường cong liền — nối riêng từng đoạn thì chỗ giao bị gấp.
-    const pts = donDuong(g.soi).map(toa);
+    /* Bám sợi trụ ở trên, càng xuống dưới càng tách dần về phía nút — nên
+       7 dây trông như MỘT bó vàng từ giữa con sứa rồi mới xoè ra, chứ không
+       phải 7 sợi riêng mọc từ vành chuông. */
+    const pts = truc.map((p, j) => {
+      const u = j / (truc.length - 1);
+      const w = Math.max(0, (u - 0.22) / 0.78), s = w * w;
+      return [p[0] + (chan[0] - trucCuoi[0]) * s * 0.5, p[1]];
+    });
     // Phần tua vẽ bằng Catmull-Rom, rồi NỐI THÊM đúng một đoạn Bézier xuống
     // nút. Nhét điểm dẫn vào chuỗi Catmull-Rom thì nó "đuổi theo" điểm đó và
     // vọt lố — đo được chỗ gấp 87°. Bézier có tay nắm trùng hướng tua ở đầu
@@ -328,9 +377,19 @@ function veNoi() {
   });
 
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-  svg.innerHTML = `<defs><filter id="sangVang" x="-40%" y="-40%" width="180%" height="180%">
-      <feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
-    </filter></defs><g filter="url(#sangVang)">${d}${hat}</g>`;
+  svg.innerHTML = `<defs>
+      <filter id="sangVang" x="-40%" y="-40%" width="180%" height="180%">
+        <feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+      <linearGradient id="gMo" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#fff" stop-opacity="1"/>
+        <stop offset="${(dayRail / H * 0.72).toFixed(3)}" stop-color="#fff" stop-opacity=".9"/>
+        <stop offset="${(dayRail / H).toFixed(3)}" stop-color="#fff" stop-opacity="0"/>
+      </linearGradient>
+      <mask id="mKeo"><rect x="0" y="0" width="${W}" height="${H}" fill="url(#gMo)"/></mask>
+    </defs>
+    <g mask="url(#mKeo)" filter="url(#sangVang)">${keo}</g>
+    <g filter="url(#sangVang)">${d}${hat}</g>`;
 }
 
 function ve(docs) {
@@ -417,7 +476,7 @@ veRail({}); veSao();
 let hz; addEventListener('resize', () => { clearTimeout(hz); hz = setTimeout(() => { veSao(); veNoi(); }, 200); });
 
 Promise.all([fetch('sua-toado.json').then(r => r.json()), SB.ensureDocs()]).then(([hinh, d]) => {
-  HINH = hinh;
+  HINH = hinh; TRUC = timTruc();
   if (!d.length) { $('#tom').textContent = 'Chưa tải được danh mục — nhập token ở trang chính rồi chạy đồng bộ.'; return; }
   ve(d);
 }).catch(e => { $('#tom').textContent = 'Lỗi tải: ' + e.message; });
