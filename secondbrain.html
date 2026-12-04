@@ -236,8 +236,11 @@ galaxyFrameBox(false)+
    Khối base64 XTMK_GALAXY_INLINE vẫn nằm trong file nhưng không dùng nữa —
    giữ lại để còn quay về được, gỡ hẳn thì nhẹ thêm ~1,3MB mỗi lần tải trang. */
 function mountGalaxyFrame(){const frame=$('#galaxyFrame');if(!frame)return;
- if(frame.getAttribute('src')==='sua-tri-thuc.html')return;    // đã nạp rồi thì thôi
- frame.removeAttribute('srcdoc');frame.src='sua-tri-thuc.html';}
+ if((frame.getAttribute('src')||'').startsWith('sua-tri-thuc.html'))return;   // đã nạp rồi thì thôi
+ /* Gắn dấu thời gian để khung luôn lấy bản mới. GitHub Pages đặt
+    Cache-Control 10 phút, mà nội dung trong iframe thì Ctrl+Shift+R của
+    trang cha không làm mới theo — sửa xong nhìn vẫn ra bản cũ. */
+ frame.removeAttribute('srcdoc');frame.src='sua-tri-thuc.html?v='+Date.now();}
 function sendGalaxy(type,payload={}){const frame=$('#galaxyFrame');if(frame?.contentWindow)frame.contentWindow.postMessage({type,...payload},'*')}
 
 function renderGalaxyFocus(){const p=proj(galaxyFocus);if(!p)return '';return `<div class="galaxy-focus" style="--tone:${p.color}"><div class="card-head"><span class="eyebrow">CHÒM SAO DỰ ÁN</span><button class="btn small ghost" data-action="close-focus">✕</button></div><h3>${e(p.name)}</h3><p class="muted xs">${e(p.desc)}</p><div class="orbit-display"><div class="mini-sun">${e(p.name)}</div>${p.modules.map((n,i)=>{const a=i*2*Math.PI/p.modules.length;return `<span class="mini-planet" style="--tone:${['#9e72f3','#5bcbef','#ffcc87','#57e4c3'][i%4]};--dx:${Math.cos(a)*95}px;--dy:${Math.sin(a)*67}px" title="${e(n)}"></span>`}).join('')}</div><div class="action-row">${btn('↗ Vào hệ mặt trời','solar-open','btn primary small',`data-id="${p.id}"`)}${btn('Chi tiết','project-detail','btn small',`data-id="${p.id}"`)}</div></div>`}
