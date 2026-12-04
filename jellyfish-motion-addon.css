@@ -1,0 +1,9 @@
+/* XTRUONGMKTER / Motion Add-on V4: độc lập, không sửa CSS gốc.
+   Nguồn: gói DEMO_CON_SUA_V4 Anh Trường gửi ngày 2026-12-04. Giữ nguyên. */
+.jf-stage.jf-motion-addon-host{isolation:isolate}
+.jf-stage .jf-motion-addon-canvas{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;display:block;transform:translateZ(0);-webkit-mask-image:radial-gradient(ellipse 69% 78% at 50% 49%,#000 57%,rgba(0,0,0,.96) 77%,transparent 98%);mask-image:radial-gradient(ellipse 69% 78% at 50% 49%,#000 57%,rgba(0,0,0,.96) 77%,transparent 98%)}
+.jf-stage.jf-motion-addon-ready>.jf-image{opacity:0}
+.jf-stage.jf-motion-addon-host>.jf-tendrils{position:absolute;z-index:3;opacity:.33}
+.jf-stage.jf-motion-addon-host>.jf-tendrils path{filter:drop-shadow(0 0 3px rgba(190,120,255,.36))}
+@media(max-width:700px){.jf-stage.jf-motion-addon-host>.jf-tendrils{opacity:.22}}
+@media(prefers-reduced-motion:reduce){.jf-stage.jf-motion-addon-host>.jf-tendrils path{animation:none!important}}
