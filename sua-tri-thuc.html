@@ -10,7 +10,13 @@
 :root{color-scheme:dark}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{width:100%;min-height:100%}
-body{background:#010821;color:#e8e2ff;font-family:"Segoe UI",system-ui,sans-serif;overflow:hidden}
+html{background:#040a1a}
+body{background:transparent;color:#e8e2ff;font-family:"Segoe UI",system-ui,sans-serif;overflow:hidden}
+/* Khi nhúng trong Second Brain thì để trong suốt hẳn, cho nền của app xuyên
+   qua — nếu tự tô nền riêng thì mép iframe hiện thành khung chữ nhật.
+   Mở trực tiếp (không nhúng) vẫn có nền tối nhờ `html` ở trên. */
+html.trong-khung{background:transparent}
+html.trong-khung .jf-page{background:transparent}
 
 /* Khung con sứa (V3). Add-on chuyển động bám vào đúng ba lớp này:
    #jfPage > .jf-stage > img.jf-image — đổi tên lớp là add-on mất chỗ bám. */
@@ -55,8 +61,11 @@ body{background:#010821;color:#e8e2ff;font-family:"Segoe UI",system-ui,sans-seri
 #noi{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;overflow:visible}
 
 /* Hàng 7 nút nằm ngang dưới bụng sứa */
-#rail{position:absolute;left:0;right:0;bottom:8px;z-index:6;display:flex;justify-content:center;
-  align-items:flex-start;gap:clamp(4px,1.4vw,20px);padding:0 10px;overflow-x:auto;
+/* `overflow-x:auto` làm trục dọc cũng bị cắt (chuẩn CSS: một trục auto thì
+   trục kia không còn visible). Vòng nét đứt nhô ra -6px nên bị xén phẳng.
+   Chừa đệm 10px là nó nằm gọn trong vùng cuộn, hết vết cắt. */
+#rail{position:absolute;left:0;right:0;bottom:4px;z-index:6;display:flex;justify-content:center;
+  align-items:flex-start;gap:clamp(4px,1.4vw,20px);padding:10px 10px 4px;overflow-x:auto;
   scrollbar-width:none}
 #rail::-webkit-scrollbar{display:none}
 .nut{background:none;border:0;padding:0;cursor:pointer;display:flex;flex-direction:column;
@@ -120,6 +129,8 @@ const $ = s => document.querySelector(s);
 const bam = s => { let h = 5381; const t = String(s); for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0; return h; };
 const nn = (h, m) => (h % m) / m;
 const DIU = matchMedia('(prefers-reduced-motion:reduce)').matches;
+// CSS không tự biết mình đang nằm trong iframe, nên đánh dấu bằng JS
+try { if (window.self !== window.top) document.documentElement.classList.add('trong-khung'); } catch (e) {}
 
 const THANG = [[0, 150, 170, 255], [.5, 178, 120, 255], [1, 255, 120, 225]];
 function mau(t) {
