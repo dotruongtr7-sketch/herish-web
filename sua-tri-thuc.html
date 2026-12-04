@@ -71,8 +71,10 @@ const D_THAN =                                     // thân não thõng xuống
   'M0.08,0.54 C0.02,0.78 -0.04,1.02 -0.06,1.30 ' +
   'C0.03,1.35 0.14,1.35 0.23,1.30 ' +
   'C0.25,1.02 0.31,0.78 0.37,0.56 Z';
-const D_SYLVIUS = 'M-0.84,0.10 C-0.62,0.29 -0.26,0.33 0.05,0.22 C0.21,0.16 0.31,0.05 0.37,-0.08';
-const D_TRUNGTAM = 'M0.12,-0.92 C0.02,-0.62 -0.13,-0.34 -0.29,-0.08 C-0.34,0.01 -0.37,0.07 -0.39,0.13';
+// Rãnh Sylvius chạy từ trước-dưới ra sau và ĐI LÊN đều. Bản trước cho nó
+// võng xuống giữa nên trông đúng như cái miệng cười trên mặt não.
+const D_SYLVIUS = 'M-0.78,0.24 C-0.54,0.17 -0.22,0.11 0.08,0.02 C0.24,-0.03 0.36,-0.09 0.44,-0.14';
+const D_TRUNGTAM = 'M0.14,-0.88 C0.05,-0.60 -0.09,-0.34 -0.24,-0.10 C-0.29,-0.02 -0.32,0.03 -0.34,0.08';
 
 /* Đổi chuỗi path chuẩn hoá "x,y" sang toạ độ màn hình */
 function doi(d, cx, cy, rx, ry) {
@@ -101,12 +103,14 @@ function veNao(cx, cy, rx, ry, id) {
         <path d="${P(D_TIEU)}" fill="url(#gVang)"/>
         <path d="${P(D_THAN)}" fill="url(#gVang)" stroke="#ffc766" stroke-opacity=".55" stroke-width="1.2"/>`;
 
-  // Nếp vỏ não: 15 vòng toả từ thuỳ đảo (-0.06, 0.24), cắt theo viền não
+  // Nếp vỏ não: 20 vòng toả từ thuỳ đảo (-0.06, 0.24), cắt theo viền não.
+  // Nét mảnh mà sáng — để nhìn xuyên qua được như ảnh mẫu, chứ nền đặc
+  // nét mờ thì ra củ khoai.
   let nep = '';
-  for (let i = 0; i < 15; i++) {
-    const r = 0.14 + i * 0.105;
-    nep += `<path d="${vongGon(cx, cy, rx, ry, -0.06, 0.24, r, 1.18, 0.052 + i * 0.004, i * 1.31, 0)}"
-             fill="none" stroke="#ffd98a" stroke-opacity="${(0.52 - i * 0.015).toFixed(2)}" stroke-width="1.5" stroke-linejoin="round"/>`;
+  for (let i = 0; i < 20; i++) {
+    const r = 0.11 + i * 0.082;
+    nep += `<path d="${vongGon(cx, cy, rx, ry, -0.06, 0.24, r, 1.18, 0.05 + i * 0.003, i * 1.31, 0)}"
+             fill="none" stroke="#ffe3a0" stroke-opacity="${(0.82 - i * 0.026).toFixed(2)}" stroke-width="1.05" stroke-linejoin="round"/>`;
   }
   o += `<g clip-path="url(#c${id})">${nep}</g>`;
 
@@ -119,10 +123,10 @@ function veNao(cx, cy, rx, ry, id) {
   o += `<g clip-path="url(#t${id})">${la}</g>`;
 
   // Hai rãnh lớn — chính hai đường này làm người ta nhận ra "đây là bộ não"
-  o += `<path d="${P(D_SYLVIUS)}" fill="none" stroke="#2a1500" stroke-opacity=".55" stroke-width="5" stroke-linecap="round"/>
-        <path d="${P(D_SYLVIUS)}" fill="none" stroke="#fff0c0" stroke-opacity=".9" stroke-width="1.8" stroke-linecap="round"/>
-        <path d="${P(D_TRUNGTAM)}" fill="none" stroke="#2a1500" stroke-opacity=".4" stroke-width="4" stroke-linecap="round"/>
-        <path d="${P(D_TRUNGTAM)}" fill="none" stroke="#ffe7a8" stroke-opacity=".7" stroke-width="1.4" stroke-linecap="round"/>`;
+  o += `<path d="${P(D_SYLVIUS)}" fill="none" stroke="#1d0e00" stroke-opacity=".40" stroke-width="3.4" stroke-linecap="round"/>
+        <path d="${P(D_SYLVIUS)}" fill="none" stroke="#fff0c0" stroke-opacity=".62" stroke-width="1.2" stroke-linecap="round"/>
+        <path d="${P(D_TRUNGTAM)}" fill="none" stroke="#1d0e00" stroke-opacity=".28" stroke-width="2.8" stroke-linecap="round"/>
+        <path d="${P(D_TRUNGTAM)}" fill="none" stroke="#ffe7a8" stroke-opacity=".48" stroke-width="1" stroke-linecap="round"/>`;
 
   // Viền ngoài
   o += `<path d="${P(D_NAO)}" fill="none" stroke="#ffc766" stroke-opacity=".8" stroke-width="1.7"/>
@@ -195,9 +199,9 @@ function veChuong(cx, cyV, BW, DH, RY, truoc) {
    Tua là CHUỖI CHẤM, mỗi chấm một tài liệu thật — đúng kiểu ảnh mẫu, và
    nhờ vậy di chuột vào chấm nào cũng ra tên file chứ không phải hình vẽ suông. */
 function veTua(hub, ds, x0, y0, cao, t, idx) {
-  const h0 = bam(hub), c = mau(0.42 + nn(h0, 100) * 0.5);
-  const bien = 14 + nn(h0 >> 5, 60) * 26, song = 2.2 + nn(h0 >> 9, 40) * 2.4;
-  const pha = nn(h0 >> 3, 628) * 10, nghieng = (nn(h0 >> 11, 100) - .5) * 46;
+  const h0 = bam(hub), c = mau(0.55 + nn(h0, 100) * 0.45);
+  const bien = 22 + nn(h0 >> 5, 60) * 44, song = 3 + nn(h0 >> 9, 40) * 3.4;
+  const pha = nn(h0 >> 3, 628) * 10, nghieng = (nn(h0 >> 11, 100) - .5) * 72;
   const tai = (u) => [x0 + Math.sin(pha + u * song) * bien * (0.18 + u) + nghieng * u * u, y0 + u * cao];
 
   let d = '';
@@ -220,9 +224,9 @@ function veTua(hub, ds, x0, y0, cao, t, idx) {
 /* Tua phụ không mang dữ liệu — chỉ để chùm tua dày như ảnh mẫu.
    Vẽ bằng nét đứt chấm tròn, rẻ hơn nhiều so với tạo hàng trăm thẻ circle. */
 function tuaPhu(x0, y0, cao, k) {
-  const h = bam('p' + k), c = mau(0.4 + nn(h, 100) * 0.55);
-  const bien = 10 + nn(h >> 5, 60) * 24, song = 2 + nn(h >> 9, 40) * 2.6;
-  const pha = nn(h >> 3, 628) * 10, nghieng = (nn(h >> 13, 100) - .5) * 40;
+  const h = bam('p' + k), c = mau(0.5 + nn(h, 100) * 0.5);
+  const bien = 18 + nn(h >> 5, 60) * 40, song = 2.8 + nn(h >> 9, 40) * 3.6;
+  const pha = nn(h >> 3, 628) * 10, nghieng = (nn(h >> 13, 100) - .5) * 64;
   let d = '';
   for (let i = 0; i <= 36; i++) {
     const u = i / 36;
@@ -290,7 +294,7 @@ function ve(docs) {
 
   // Tua phụ xen kẽ cho dày
   let phu = '';
-  for (let k = 0; k < 40; k++) {
+  for (let k = 0; k < 58; k++) {
     const h = bam('tp' + k), ph = Math.PI * (0.96 - nn(h, 1000) * 0.92);
     phu += tuaPhu(cx + BW * Math.cos(ph), cyV + RY * Math.sin(ph), san * (0.45 + nn(h >> 11, 100) * 0.6), k);
   }
@@ -315,8 +319,12 @@ function ve(docs) {
 
   host.innerHTML = `<svg viewBox="0 0 ${W} ${H}">
     <defs>
-      <radialGradient id="gVang"><stop offset="0%" stop-color="#ffe9b0" stop-opacity=".58"/>
-        <stop offset="60%" stop-color="#ffab2e" stop-opacity=".34"/><stop offset="100%" stop-color="#b45309" stop-opacity=".22"/></radialGradient>
+      <radialGradient id="gVang"><stop offset="0%" stop-color="#ffe9b0" stop-opacity=".30"/>
+        <stop offset="60%" stop-color="#ffab2e" stop-opacity=".15"/><stop offset="100%" stop-color="#b45309" stop-opacity=".07"/></radialGradient>
+      <linearGradient id="gMo" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#fff" stop-opacity="1"/><stop offset="42%" stop-color="#fff" stop-opacity="1"/>
+        <stop offset="72%" stop-color="#fff" stop-opacity=".62"/><stop offset="100%" stop-color="#fff" stop-opacity=".24"/></linearGradient>
+      <mask id="mTua"><rect x="0" y="0" width="${W}" height="${H}" fill="url(#gMo)"/></mask>
       <radialGradient id="gHao"><stop offset="0%" stop-color="#a78bfa" stop-opacity=".22"/><stop offset="100%" stop-color="#a78bfa" stop-opacity="0"/></radialGradient>
       <radialGradient id="gVom"><stop offset="0%" stop-color="#7c5cff" stop-opacity=".20"/>
         <stop offset="70%" stop-color="#6d28d9" stop-opacity=".10"/><stop offset="100%" stop-color="#db2777" stop-opacity=".07"/></radialGradient>
@@ -330,9 +338,7 @@ function ve(docs) {
     ${veChuong(cx, cyV, BW, DH, RY, false)}
     <ellipse cx="${cx}" cy="${(cyV - DH * .42).toFixed(0)}" rx="${BW.toFixed(0)}" ry="${(DH * .95).toFixed(0)}" fill="url(#gVom)"/>
     ${veNao(cx, naoCy, naoRx, naoRy, 'n1')}
-    ${phu}
-    ${vang}
-    ${tua}
+    <g mask="url(#mTua)">${phu}${vang}${tua}</g>
     ${veChuong(cx, cyV, BW, DH, RY, true)}
     ${veNhan(nhan, cx, cyV, DH)}
   </svg>`;
