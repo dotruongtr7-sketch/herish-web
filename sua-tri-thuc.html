@@ -48,6 +48,37 @@ body{background:#010821;color:#e8e2ff;font-family:"Segoe UI",system-ui,sans-seri
 #lop circle{cursor:pointer}
 #lop circle:hover{stroke:#fff;stroke-width:6}
 
+/* ---- Dải 7 nút kết nối, bê từ màn Ngân Hà cũ sang.
+   Bề ngang tính theo khoảng nền trống bên trái nên không bao giờ đè con sứa. */
+#rail{position:absolute;left:0;top:0;bottom:0;z-index:10;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:8px;overflow-y:auto;padding:12px 4px;
+  width:min(170px,max(112px,calc((100vw - var(--jf-rong))/2 - 8px)));
+  scrollbar-width:thin;scrollbar-color:#2b2357 transparent}
+#rail::-webkit-scrollbar{width:5px}
+#rail::-webkit-scrollbar-thumb{background:#2b2357;border-radius:3px}
+#rail b{font-size:9.5px;letter-spacing:.2em;color:#7d8fc4;font-weight:600;margin-bottom:2px}
+.nut{background:none;border:0;padding:0;cursor:pointer;display:flex;flex-direction:column;
+  align-items:center;gap:5px;flex:0 0 auto;opacity:.92;transition:opacity .15s,transform .15s}
+.nut:hover{opacity:1;transform:translateY(-1px)}
+.nut[disabled]{cursor:default;opacity:.42}
+.vong{position:relative;width:62px;height:62px;border-radius:50%;display:grid;place-items:center;
+  border:2px solid var(--c);background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--c) 34%,transparent),transparent 72%);
+  box-shadow:0 0 14px color-mix(in srgb,var(--c) 38%,transparent)}
+.vong::before{content:"";position:absolute;inset:-7px;border-radius:50%;
+  border:1px dashed color-mix(in srgb,var(--c) 52%,transparent);animation:xoay 22s linear infinite}
+.vong i{font-style:normal;font-size:21px;font-weight:700;color:var(--c);line-height:1;margin-top:-6px}
+.vong em{position:absolute;bottom:11px;font-style:normal;font-size:5.2px;letter-spacing:.14em;color:#9fb0d8}
+.nut .ten{font-size:9.5px;font-weight:700;letter-spacing:.07em;color:#e6ddff;
+  border:1px solid color-mix(in srgb,var(--c) 55%,transparent);background:#0b0a24cc;
+  border-radius:6px;padding:2px 7px;white-space:nowrap}
+.nut .so{font-size:8.5px;color:#7f72b4;letter-spacing:.06em}
+.nut.chon .ten{background:var(--c);color:#0a0620}
+@keyframes xoay{to{transform:rotate(360deg)}}
+/* Chọn một nút thì chấm của nhánh khác mờ hẳn đi */
+#lop[data-chon] circle{opacity:.1}
+#lop[data-chon] circle.sang{opacity:1}
+@media (prefers-reduced-motion:reduce){.vong::before{animation:none}}
+
 #dau{position:absolute;left:20px;top:16px;z-index:10;pointer-events:none}
 #dau b{display:block;font-size:11.5px;letter-spacing:.24em;color:#c3aaff;font-weight:600}
 #dau small{display:block;font-size:10px;color:#6f61a0;margin-top:4px;letter-spacing:.04em}
@@ -81,6 +112,7 @@ body{background:#010821;color:#e8e2ff;font-family:"Segoe UI",system-ui,sans-seri
 </main>
 
 <div id="dau"><b>SỨA TRI THỨC</b><small id="tom">đang tải…</small></div>
+<nav id="rail" aria-label="Hệ kết nối"><b>HỆ KẾT NỐI</b></nav>
 <div class="nhan" id="nhan"></div>
 
 <script src="jellyfish-motion-addon.js" defer></script>
@@ -107,6 +139,46 @@ function diemTren(soi, u) {
   const i = Math.min(soi.length - 2, Math.max(0, Math.floor(u * (soi.length - 1))));
   const k = u * (soi.length - 1) - i, a = soi[i], b = soi[i + 1];
   return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
+}
+
+/* 7 nút kết nối — bê nguyên tên, chữ cái, màu và phân loại từ màn Ngân Hà cũ
+   (chúng nằm trong khối base64 của màn đó, nên thay hình xong là mất).
+   `hub` là tên thư mục trên Drive tương ứng; bốn công cụ AI không có thư mục. */
+const NUT = [
+  { id: 'herish',  ten: 'HERISH',   chu: 'H', mau: '#aa89ef', loai: 'QUÀ TẶNG',      hub: 'HERISH' },
+  { id: 'cerish',  ten: 'CERISH',   chu: 'C', mau: '#71b3fa', loai: 'THỜI TRANG',    hub: 'CERISH' },
+  { id: 'orish',   ten: 'ORISH',    chu: 'O', mau: '#58d3c1', loai: 'MARKETING & SPA', hub: 'ORISH' },
+  { id: 'n8n',     ten: 'N8N',      chu: 'N', mau: '#f0ad57', loai: 'TỰ ĐỘNG HÓA',   hub: null },
+  { id: 'aiagent', ten: 'AI AGENT', chu: 'A', mau: '#ff86c7', loai: 'TÁC NHÂN AI',   hub: null },
+  { id: 'claude',  ten: 'CLAUDE',   chu: 'C', mau: '#f2d15b', loai: 'LLM WORKSPACE', hub: null },
+  { id: 'openai',  ten: 'OPENAI',   chu: 'O', mau: '#68e4ff', loai: 'MODEL/API',     hub: null },
+];
+
+function veRail(by) {
+  const R = $('#rail');
+  R.innerHTML = '<b>HỆ KẾT NỐI</b>' + NUT.map(n => {
+    const soTL = n.hub && by[n.hub] ? by[n.hub].length : 0;
+    // Không có tài liệu thì nút không bấm được — thà mờ còn hơn bấm ra màn trống
+    return `<button class="nut" data-hub="${n.hub ? SB.esc(n.hub) : ''}" style="--c:${n.mau}"
+              title="${SB.esc(n.loai)}" ${soTL ? '' : 'disabled'}>
+      <span class="vong"><i>${n.chu}</i><em>LIVING NODE</em></span>
+      <span class="ten">${SB.esc(n.ten)}</span>
+      <span class="so">${soTL ? soTL + ' tài liệu' : n.loai}</span>
+    </button>`;
+  }).join('');
+
+  R.addEventListener('click', ev => {
+    const b = ev.target.closest('.nut');
+    if (!b || b.disabled) return;
+    const dangChon = b.classList.contains('chon');
+    R.querySelectorAll('.nut').forEach(x => x.classList.remove('chon'));
+    const lop = $('#lop');
+    if (dangChon) { lop.removeAttribute('data-chon'); return; }   // bấm lại thì bỏ lọc
+    b.classList.add('chon');
+    lop.setAttribute('data-chon', b.dataset.hub);
+    lop.querySelectorAll('circle').forEach(c =>
+      c.classList.toggle('sang', c.dataset.hub === b.dataset.hub || c.dataset.ten === b.dataset.hub));
+  });
 }
 
 function ve(docs, HINH) {
@@ -145,6 +217,7 @@ function ve(docs, HINH) {
   });
   $('#lop').innerHTML = o;
   $('#lop').removeAttribute('aria-hidden');
+  veRail(by);
 
   const coChu = docs.filter(f => SB.ghepText(f).trim()).length;
   const rieng = docs.filter(f => String(f.rieng) === '1').length;
