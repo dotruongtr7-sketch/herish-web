@@ -167,19 +167,21 @@ function veRail(by) {
     </button>`;
   }).join('');
 
-  R.addEventListener('click', ev => {
-    const b = ev.target.closest('.nut');
-    if (!b || b.disabled) return;
-    const dangChon = b.classList.contains('chon');
-    R.querySelectorAll('.nut').forEach(x => x.classList.remove('chon'));
-    const lop = $('#lop');
-    if (dangChon) { lop.removeAttribute('data-chon'); return; }   // bấm lại thì bỏ lọc
-    b.classList.add('chon');
-    lop.setAttribute('data-chon', b.dataset.hub);
-    lop.querySelectorAll('circle').forEach(c =>
-      c.classList.toggle('sang', c.dataset.hub === b.dataset.hub || c.dataset.ten === b.dataset.hub));
-  });
 }
+
+/* Gắn MỘT lần ở ngoài. veRail() chạy hai lượt (lúc đầu và sau khi có dữ liệu),
+   gắn bên trong thì bấm một cái chạy hai lượt, lọc bật rồi tắt ngay. */
+$('#rail').addEventListener('click', ev => {
+  const b = ev.target.closest('.nut');
+  if (!b || b.disabled) return;
+  const dangChon = b.classList.contains('chon'), lop = $('#lop');
+  $('#rail').querySelectorAll('.nut').forEach(x => x.classList.remove('chon'));
+  if (dangChon) { lop.removeAttribute('data-chon'); return; }   // bấm lại thì bỏ lọc
+  b.classList.add('chon');
+  lop.setAttribute('data-chon', b.dataset.hub);
+  lop.querySelectorAll('circle').forEach(c =>
+    c.classList.toggle('sang', c.dataset.hub === b.dataset.hub || c.dataset.ten === b.dataset.hub));
+});
 
 function ve(docs, HINH) {
   const by = {}, ds = [];
@@ -245,6 +247,8 @@ addEventListener('message', ev => {
   if (t === 'XTMK_PAUSE') { const a = A.active; if (a) { window.__dung = !window.__dung; window.__dung ? a.pause() : a.resume(); } }
   if (t === 'XTMK_SPEED' && A.active) A.active.setSpeed(ev.data.speed || 1);
 });
+
+veRail({});     // dựng dải nút ngay, chưa có số liệu cũng không mất nút
 
 Promise.all([
   fetch('sua-toado.json').then(r => r.json()),
