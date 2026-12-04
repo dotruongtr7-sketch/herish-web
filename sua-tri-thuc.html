@@ -128,12 +128,31 @@ function veTua(hub, ds, x0, y0, cao, mau, idx, W) {
             data-ten="${SB.esc(f.name)}" data-hub="${SB.esc(hub)}"${rieng ? ' data-rieng="1"' : ''}
             style="animation:thoi ${(2.3 + (hf % 9) * .36).toFixed(1)}s ease-in-out ${((hf % 13) * .2).toFixed(2)}s infinite"/>`;
   });
+  // Nhãn trả về cho `ve()` xếp sau, vì so le cứng vẫn đụng khi hai tua
+  // cách nhau đúng một bội số của chu kỳ so le.
   const cuoi = pt[pt.length - 1];
-  // So le 3 bậc: tua giữa dài gần bằng nhau nên 2 bậc vẫn còn dính chữ
-  o += `<text x="${cuoi[0].toFixed(1)}" y="${(cuoi[1] + 15 + (idx % 3) * 14).toFixed(1)}" text-anchor="middle"
-          font-size="9" fill="${mau}" fill-opacity=".9" letter-spacing="1.1"
-          font-family="Segoe UI,sans-serif">${SB.esc(hub)} · ${ds.length}</text>`;
-  return `<g style="animation:lac ${(5 + (idx % 4) * 1.1).toFixed(1)}s ease-in-out ${((idx % 6) * .6).toFixed(1)}s infinite;transform-origin:${x0.toFixed(0)}px ${y0.toFixed(0)}px">${o}</g>`;
+  return {
+    svg: `<g style="animation:lac ${(5 + (idx % 4) * 1.1).toFixed(1)}s ease-in-out ${((idx % 6) * .6).toFixed(1)}s infinite;transform-origin:${x0.toFixed(0)}px ${y0.toFixed(0)}px">${o}</g>`,
+    nhan: { x: cuoi[0], y: cuoi[1] + 15, chu: `${hub} · ${ds.length}`, mau, rong: (hub.length + 4) * 5.8 },
+  };
+}
+
+/* Dồn nhãn tránh nhau: duyệt từ trái sang, cặp nào chạm nhau theo chiều ngang
+   mà lại gần nhau theo chiều dọc thì đẩy cái sau xuống một dòng. */
+function xepNhan(ns) {
+  const d = ns.slice().sort((a, b) => a.x - b.x);
+  for (let vong = 0; vong < 12; vong++) {
+    let yen = true;
+    for (let i = 1; i < d.length; i++) for (let j = 0; j < i; j++) {
+      if (Math.abs(d[i].x - d[j].x) >= (d[i].rong + d[j].rong) / 2) continue;
+      if (Math.abs(d[i].y - d[j].y) >= 13) continue;
+      d[i].y = d[j].y + 13; yen = false;    // đẩy cái bên phải xuống một dòng
+    }
+    if (yen) break;                          // đã hết đụng thì thôi, khỏi quét nữa
+  }
+  return d.map(n => `<text x="${n.x.toFixed(1)}" y="${n.y.toFixed(1)}" text-anchor="middle"
+      font-size="9" fill="${n.mau}" fill-opacity=".9" letter-spacing="1.1"
+      font-family="Segoe UI,sans-serif">${SB.esc(n.chu)}</text>`).join('');
 }
 
 function ve(docs) {
@@ -154,7 +173,7 @@ function ve(docs) {
   const P = xep.length;
 
   // Tua mọc từ cung dưới của vòm não, trải trong khoảng 200°–340°
-  let tua = '';
+  let tua = ''; const nhan = [];
   xep.forEach((hub, i) => {
     const t = P > 1 ? i / (P - 1) : .5;
     // Neo vào MÉP DƯỚI vòm não. Bản trước neo ở giữa thân nên tua mọc
@@ -163,7 +182,8 @@ function ve(docs) {
     const x0 = cx - Math.cos(a) * rx * 0.95;
     const y0 = cy + Math.sin(a) * ry * 0.70 + ry * 0.46;
     const cao = (H - y0 - 72) * (0.46 + Math.min(by[hub].length, 30) / 30 * 0.5);  // chừa đáy cho nhãn
-    tua += veTua(hub, by[hub], x0, y0, cao, TIM[i % TIM.length], i, W);
+    const r = veTua(hub, by[hub], x0, y0, cao, TIM[i % TIM.length], i, W);
+    tua += r.svg; nhan.push(r.nhan);
   });
 
   let nen = '';
@@ -185,6 +205,7 @@ function ve(docs) {
     <ellipse cx="${cx}" cy="${cy}" rx="${(rx * 1.9).toFixed(0)}" ry="${(ry * 2.1).toFixed(0)}" fill="url(#gHao)"/>
     ${tua}
     ${veNao(cx, cy, rx, ry)}
+    ${xepNhan(nhan)}
   </svg>`;
 
   const coChu = docs.filter(f => SB.ghepText(f).trim()).length;
