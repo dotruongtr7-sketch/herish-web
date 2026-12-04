@@ -14,13 +14,14 @@ body{background:#010821;color:#e8e2ff;font-family:"Segoe UI",system-ui,sans-seri
 
 /* Khung con sứa (V3). Add-on chuyển động bám vào đúng ba lớp này:
    #jfPage > .jf-stage > img.jf-image — đổi tên lớp là add-on mất chỗ bám. */
-.jf-page{position:relative;display:grid;place-items:center;width:100%;height:100svh;min-height:300px;
-  overflow:hidden;isolation:isolate;
-  background:radial-gradient(ellipse 58% 67% at 50% 47%,#081334 0%,#030d28 52%,#01051a 100%)}
+.jf-page{position:relative;display:flex;flex-direction:column;align-items:center;
+  width:100%;height:100svh;min-height:300px;overflow:hidden;isolation:isolate;padding-top:6px;
+  background:radial-gradient(ellipse 58% 67% at 50% 44%,#081334 0%,#030d28 52%,#01051a 100%)}
 .jf-page::before{content:"";position:absolute;inset:-10%;pointer-events:none;z-index:0;
-  background:radial-gradient(ellipse 18% 24% at 50% 28%,rgba(100,45,195,.075),transparent 85%)}
-.jf-stage{position:relative;z-index:2;display:grid;place-items:center;
-  width:min(95vw,68.45svh,900px);aspect-ratio:1122/1402;max-height:95svh;
+  background:radial-gradient(ellipse 18% 24% at 50% 26%,rgba(100,45,195,.075),transparent 85%)}
+/* Chiều cao chừa sẵn chỗ cho hàng nút phía dưới, nên nút không bao giờ đè con sứa */
+.jf-stage{position:relative;z-index:2;display:grid;place-items:center;flex:0 0 auto;
+  height:min(76svh,calc(100svh - 168px));max-width:94vw;width:auto;aspect-ratio:1122/1402;
   will-change:transform;animation:jf-sway 10s ease-in-out infinite alternate}
 .jf-image{width:100%;height:100%;display:block;object-fit:contain;-webkit-user-drag:none;
   user-select:none;pointer-events:none;
@@ -38,50 +39,47 @@ body{background:#010821;color:#e8e2ff;font-family:"Segoe UI",system-ui,sans-seri
 .jf-page[data-motion="off"] .jf-stage,.jf-page[data-motion="off"] .jf-tendrils path{animation-play-state:paused}
 @keyframes jf-sway{0%{transform:translate3d(0,4px,0) scale(.997)}50%{transform:translate3d(0,-5px,0) scale(1.006)}100%{transform:translate3d(0,4px,0) scale(.998)}}
 @keyframes jf-light{from{stroke-dashoffset:0}to{stroke-dashoffset:-460}}
-@media (max-width:700px){.jf-stage{width:min(100vw,68.45svh)}.jf-tendrils{opacity:.13}}
 @media (prefers-reduced-motion:reduce){.jf-stage,.jf-tendrils path{animation:none!important}}
 
-/* ---- Lớp dữ liệu: chấm đặt theo TOẠ ĐỘ THẬT của tua trong ảnh.
-   viewBox dùng đúng hệ toạ độ ảnh gốc (1122×1402) và khung có cùng tỉ lệ,
-   nên chấm dính vào tua ở mọi cỡ màn hình, không cần tính lại khi co giãn. */
+/* Chấm tài liệu: viewBox dùng đúng hệ toạ độ ảnh gốc (1122×1402) và khung có
+   cùng tỉ lệ, nên chấm dính vào tua ở mọi cỡ màn hình. Nằm TRONG khung nên
+   lắc cùng con sứa. */
 #lop{position:absolute;inset:0;width:100%;height:100%;z-index:4;overflow:visible}
 #lop circle{cursor:pointer}
 #lop circle:hover{stroke:#fff;stroke-width:6}
-
-/* ---- Dải 7 nút kết nối, bê từ màn Ngân Hà cũ sang.
-   Bề ngang tính theo khoảng nền trống bên trái nên không bao giờ đè con sứa. */
-#rail{position:absolute;left:0;top:0;bottom:0;z-index:10;display:flex;flex-direction:column;
-  align-items:center;justify-content:center;gap:8px;overflow-y:auto;padding:12px 4px;
-  width:min(170px,max(112px,calc((100vw - var(--jf-rong))/2 - 8px)));
-  scrollbar-width:thin;scrollbar-color:#2b2357 transparent}
-#rail::-webkit-scrollbar{width:5px}
-#rail::-webkit-scrollbar-thumb{background:#2b2357;border-radius:3px}
-#rail b{font-size:9.5px;letter-spacing:.2em;color:#7d8fc4;font-weight:600;margin-bottom:2px}
-.nut{background:none;border:0;padding:0;cursor:pointer;display:flex;flex-direction:column;
-  align-items:center;gap:5px;flex:0 0 auto;opacity:.92;transition:opacity .15s,transform .15s}
-.nut:hover{opacity:1;transform:translateY(-1px)}
-.nut[disabled]{cursor:default;opacity:.42}
-.vong{position:relative;width:62px;height:62px;border-radius:50%;display:grid;place-items:center;
-  border:2px solid var(--c);background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--c) 34%,transparent),transparent 72%);
-  box-shadow:0 0 14px color-mix(in srgb,var(--c) 38%,transparent)}
-.vong::before{content:"";position:absolute;inset:-7px;border-radius:50%;
-  border:1px dashed color-mix(in srgb,var(--c) 52%,transparent);animation:xoay 22s linear infinite}
-.vong i{font-style:normal;font-size:21px;font-weight:700;color:var(--c);line-height:1;margin-top:-6px}
-.vong em{position:absolute;bottom:11px;font-style:normal;font-size:5.2px;letter-spacing:.14em;color:#9fb0d8}
-.nut .ten{font-size:9.5px;font-weight:700;letter-spacing:.07em;color:#e6ddff;
-  border:1px solid color-mix(in srgb,var(--c) 55%,transparent);background:#0b0a24cc;
-  border-radius:6px;padding:2px 7px;white-space:nowrap}
-.nut .so{font-size:8.5px;color:#7f72b4;letter-spacing:.06em}
-.nut.chon .ten{background:var(--c);color:#0a0620}
-@keyframes xoay{to{transform:rotate(360deg)}}
-/* Chọn một nút thì chấm của nhánh khác mờ hẳn đi */
 #lop[data-chon] circle{opacity:.1}
 #lop[data-chon] circle.sang{opacity:1}
+
+/* Dây nối + bụi sao: nằm NGOÀI khung (toạ độ trang) vì nó phải bắc từ nút
+   dưới đáy lên tới thân sứa — hai thứ ở hai hệ toạ độ khác nhau. */
+#noi{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;overflow:visible}
+
+/* Hàng 7 nút nằm ngang dưới bụng sứa */
+#rail{position:absolute;left:0;right:0;bottom:8px;z-index:6;display:flex;justify-content:center;
+  align-items:flex-start;gap:clamp(4px,1.4vw,20px);padding:0 10px;overflow-x:auto;
+  scrollbar-width:none}
+#rail::-webkit-scrollbar{display:none}
+.nut{background:none;border:0;padding:0;cursor:pointer;display:flex;flex-direction:column;
+  align-items:center;gap:5px;flex:0 0 auto;opacity:.95;transition:opacity .15s,transform .15s}
+.nut:hover{opacity:1;transform:translateY(-2px)}
+.nut[disabled]{cursor:default;opacity:.5}
+.vong{position:relative;width:clamp(42px,6.2vw,62px);aspect-ratio:1;border-radius:50%;
+  display:grid;place-items:center;border:2px solid var(--c);
+  background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--c) 34%,transparent),transparent 72%);
+  box-shadow:0 0 14px color-mix(in srgb,var(--c) 38%,transparent)}
+.vong::before{content:"";position:absolute;inset:-6px;border-radius:50%;
+  border:1px dashed color-mix(in srgb,var(--c) 52%,transparent);animation:xoay 22s linear infinite}
+.vong i{font-style:normal;font-size:clamp(15px,2.1vw,21px);font-weight:700;color:var(--c);line-height:1}
+.nut .ten{font-size:clamp(8px,1.05vw,9.5px);font-weight:700;letter-spacing:.07em;color:#e6ddff;
+  border:1px solid color-mix(in srgb,var(--c) 55%,transparent);background:#0b0a24cc;
+  border-radius:6px;padding:2px 7px;white-space:nowrap}
+.nut.chon .ten{background:var(--c);color:#0a0620}
+@keyframes xoay{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.vong::before{animation:none}}
 
-#dau{position:absolute;left:20px;top:16px;z-index:10;pointer-events:none}
-#dau b{display:block;font-size:11.5px;letter-spacing:.24em;color:#c3aaff;font-weight:600}
-#dau small{display:block;font-size:10px;color:#6f61a0;margin-top:4px;letter-spacing:.04em}
+#dau{position:absolute;left:20px;top:14px;z-index:10;pointer-events:none}
+#dau b{display:block;font-size:11px;letter-spacing:.24em;color:#c3aaff;font-weight:600}
+#dau small{display:block;font-size:9.5px;color:#60558c;margin-top:3px;letter-spacing:.03em}
 
 .nhan{position:absolute;transform:translate(-50%,-150%);background:#0a0620f2;border:1px solid #8b5cf6;
   color:#efe6ff;font-size:11px;padding:5px 10px;border-radius:7px;white-space:nowrap;pointer-events:none;
@@ -93,10 +91,9 @@ body{background:#010821;color:#e8e2ff;font-family:"Segoe UI",system-ui,sans-seri
 </head>
 <body>
 
-<main class="jf-page" id="jfPage" role="img"
-  aria-label="Con sứa ánh sáng tím với bộ não ở trung tâm; mỗi chấm sáng là một tài liệu">
+<main class="jf-page" id="jfPage">
   <div class="jf-stage" id="jfStage">
-    <img class="jf-image" id="sua" src="sua-nao-tim.png" alt="">
+    <img class="jf-image" id="sua" src="sua-nao-tim.png" alt="Con sứa tri thức">
     <svg class="jf-tendrils" viewBox="0 0 1122 1402" aria-hidden="true" focusable="false">
       <path class="jf-pink"   d="M285 456 C260 600 307 690 274 808 S303 1020 294 1198"/>
       <path class="jf-blue"   d="M345 459 C337 565 378 672 338 785 S316 1024 344 1165"/>
@@ -109,10 +106,11 @@ body{background:#010821;color:#e8e2ff;font-family:"Segoe UI",system-ui,sans-seri
     </svg>
     <svg id="lop" viewBox="0 0 1122 1402" aria-hidden="true"></svg>
   </div>
+  <svg id="noi" aria-hidden="true"></svg>
+  <nav id="rail" aria-label="Hệ kết nối"></nav>
 </main>
 
 <div id="dau"><b>SỨA TRI THỨC</b><small id="tom">đang tải…</small></div>
-<nav id="rail" aria-label="Hệ kết nối"><b>HỆ KẾT NỐI</b></nav>
 <div class="nhan" id="nhan"></div>
 
 <script src="jellyfish-motion-addon.js" defer></script>
@@ -121,91 +119,106 @@ body{background:#010821;color:#e8e2ff;font-family:"Segoe UI",system-ui,sans-seri
 const $ = s => document.querySelector(s);
 const bam = s => { let h = 5381; const t = String(s); for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0; return h; };
 const nn = (h, m) => (h % m) / m;
+const DIU = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
-/* Dải tím → hồng sen, lấy theo tông con sứa trong ảnh */
 const THANG = [[0, 150, 170, 255], [.5, 178, 120, 255], [1, 255, 120, 225]];
 function mau(t) {
   t = Math.max(0, Math.min(1, t));
   for (let i = 1; i < THANG.length; i++) {
     if (t > THANG[i][0]) continue;
     const a = THANG[i - 1], b = THANG[i], k = (t - a[0]) / (b[0] - a[0]);
-    return `rgb(${Math.round(a[1] + (b[1] - a[1]) * k)},${Math.round(a[2] + (b[2] - a[2]) * k)},${Math.round(a[3] + (b[3] - a[3]) * k)})`;
+    return `rgb(${Math.round(a[1]+(b[1]-a[1])*k)},${Math.round(a[2]+(b[2]-a[2])*k)},${Math.round(a[3]+(b[3]-a[3])*k)})`;
   }
   return 'rgb(255,120,225)';
 }
 
-/* Lấy điểm trên đường gấp khúc đã dò từ ảnh, u chạy 0..1 theo chiều dài */
+/* 7 nút, bê nguyên tên/chữ/màu từ màn Ngân Hà cũ. `hub` là thư mục Drive
+   tương ứng — bốn công cụ AI không có thư mục nên không có tài liệu. */
+const NUT = [
+  { id:'herish',  ten:'HERISH',   chu:'H', mau:'#aa89ef', loai:'QUÀ TẶNG',        hub:'HERISH' },
+  { id:'cerish',  ten:'CERISH',   chu:'C', mau:'#71b3fa', loai:'THỜI TRANG',      hub:'CERISH' },
+  { id:'orish',   ten:'ORISH',    chu:'O', mau:'#58d3c1', loai:'MARKETING & SPA', hub:'ORISH' },
+  { id:'n8n',     ten:'N8N',      chu:'N', mau:'#f0ad57', loai:'TỰ ĐỘNG HÓA',     hub:null },
+  { id:'aiagent', ten:'AI AGENT', chu:'A', mau:'#ff86c7', loai:'TÁC NHÂN AI',     hub:null },
+  { id:'claude',  ten:'CLAUDE',   chu:'C', mau:'#f2d15b', loai:'LLM WORKSPACE',   hub:null },
+  { id:'openai',  ten:'OPENAI',   chu:'O', mau:'#68e4ff', loai:'MODEL/API',       hub:null },
+];
+
+let HINH = null, GAN = {};          // GAN: tên nút → sợi tua được gán
+
 function diemTren(soi, u) {
   const i = Math.min(soi.length - 2, Math.max(0, Math.floor(u * (soi.length - 1))));
   const k = u * (soi.length - 1) - i, a = soi[i], b = soi[i + 1];
   return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
 }
 
-/* 7 nút kết nối — bê nguyên tên, chữ cái, màu và phân loại từ màn Ngân Hà cũ
-   (chúng nằm trong khối base64 của màn đó, nên thay hình xong là mất).
-   `hub` là tên thư mục trên Drive tương ứng; bốn công cụ AI không có thư mục. */
-const NUT = [
-  { id: 'herish',  ten: 'HERISH',   chu: 'H', mau: '#aa89ef', loai: 'QUÀ TẶNG',      hub: 'HERISH' },
-  { id: 'cerish',  ten: 'CERISH',   chu: 'C', mau: '#71b3fa', loai: 'THỜI TRANG',    hub: 'CERISH' },
-  { id: 'orish',   ten: 'ORISH',    chu: 'O', mau: '#58d3c1', loai: 'MARKETING & SPA', hub: 'ORISH' },
-  { id: 'n8n',     ten: 'N8N',      chu: 'N', mau: '#f0ad57', loai: 'TỰ ĐỘNG HÓA',   hub: null },
-  { id: 'aiagent', ten: 'AI AGENT', chu: 'A', mau: '#ff86c7', loai: 'TÁC NHÂN AI',   hub: null },
-  { id: 'claude',  ten: 'CLAUDE',   chu: 'C', mau: '#f2d15b', loai: 'LLM WORKSPACE', hub: null },
-  { id: 'openai',  ten: 'OPENAI',   chu: 'O', mau: '#68e4ff', loai: 'MODEL/API',     hub: null },
-];
-
 function veRail(by) {
-  const R = $('#rail');
-  R.innerHTML = '<b>HỆ KẾT NỐI</b>' + NUT.map(n => {
-    const soTL = n.hub && by[n.hub] ? by[n.hub].length : 0;
-    // Không có tài liệu thì nút không bấm được — thà mờ còn hơn bấm ra màn trống
-    return `<button class="nut" data-hub="${n.hub ? SB.esc(n.hub) : ''}" style="--c:${n.mau}"
-              title="${SB.esc(n.loai)}" ${soTL ? '' : 'disabled'}>
-      <span class="vong"><i>${n.chu}</i><em>LIVING NODE</em></span>
-      <span class="ten">${SB.esc(n.ten)}</span>
-      <span class="so">${soTL ? soTL + ' tài liệu' : n.loai}</span>
-    </button>`;
+  $('#rail').innerHTML = NUT.map(n => {
+    const so = n.hub && by[n.hub] ? by[n.hub].length : 0;
+    return `<button class="nut" data-id="${n.id}" data-hub="${n.hub ? SB.esc(n.hub) : ''}"
+              style="--c:${n.mau}" title="${SB.esc(n.ten)} · ${SB.esc(n.loai)}${so ? ' · ' + so + ' tài liệu' : ''}"
+              ${so ? '' : 'disabled'}>
+      <span class="vong"><i>${n.chu}</i></span>
+      <span class="ten">${SB.esc(n.ten)}</span></button>`;
   }).join('');
-
 }
 
-/* Gắn MỘT lần ở ngoài. veRail() chạy hai lượt (lúc đầu và sau khi có dữ liệu),
-   gắn bên trong thì bấm một cái chạy hai lượt, lọc bật rồi tắt ngay. */
-$('#rail').addEventListener('click', ev => {
-  const b = ev.target.closest('.nut');
-  if (!b || b.disabled) return;
-  const dangChon = b.classList.contains('chon'), lop = $('#lop');
-  $('#rail').querySelectorAll('.nut').forEach(x => x.classList.remove('chon'));
-  if (dangChon) { lop.removeAttribute('data-chon'); return; }   // bấm lại thì bỏ lọc
-  b.classList.add('chon');
-  lop.setAttribute('data-chon', b.dataset.hub);
-  lop.querySelectorAll('circle').forEach(c =>
-    c.classList.toggle('sang', c.dataset.hub === b.dataset.hub || c.dataset.ten === b.dataset.hub));
-});
+/* Bắc dây từ mỗi nút lên tới thân sứa, đi men theo đúng sợi tua đã gán,
+   rồi thả bụi sao chạy ngược lên theo dây đó. */
+function veNoi() {
+  const P = $('#jfPage'), st = $('#jfStage'), svg = $('#noi');
+  if (!HINH) return;
+  const W = P.clientWidth, H = P.clientHeight;
+  // offsetLeft/offsetTop bỏ qua phép biến hình, nên dây không giật theo nhịp lắc
+  const sx = st.offsetLeft, sy = st.offsetTop, sw = st.offsetWidth, sh = st.offsetHeight;
+  const toa = ([x, y]) => [sx + x * sw, sy + y * sh];      // 0..1 trong ảnh → toạ độ trang
 
-function ve(docs, HINH) {
+  let d = '', hat = '';
+  $('#rail').querySelectorAll('.nut').forEach((b, i) => {
+    const soi = GAN[b.dataset.id];
+    if (!soi) return;
+    const c = NUT.find(n => n.id === b.dataset.id).mau;
+    const dinh = [b.offsetLeft + b.offsetWidth / 2, b.offsetTop - 6];
+    const cuoi = toa(soi[soi.length - 1]);                 // đuôi tua
+    // Đoạn cong từ nút lên đuôi tua, rồi men ngược sợi tua lên thân sứa
+    let p = `M${dinh[0].toFixed(1)} ${dinh[1].toFixed(1)} C${dinh[0].toFixed(1)} ${(dinh[1]-38).toFixed(1)},`
+          + `${cuoi[0].toFixed(1)} ${(cuoi[1]+38).toFixed(1)},${cuoi[0].toFixed(1)} ${cuoi[1].toFixed(1)}`;
+    for (let k = soi.length - 2; k >= 0; k--) { const q = toa(soi[k]); p += `L${q[0].toFixed(1)} ${q[1].toFixed(1)}`; }
+    d += `<path id="day${i}" d="${p}" fill="none" stroke="${c}" stroke-opacity=".20" stroke-width="1.1"/>`;
+
+    if (DIU) return;                                       // tôn trọng chế độ giảm chuyển động
+    const n = 4, chu = 6.5 + nn(bam(b.dataset.id), 40) * 3;
+    for (let k = 0; k < n; k++) {
+      hat += `<circle r="${(1.5 + (k % 2) * 1).toFixed(1)}" fill="${c}" fill-opacity=".95">
+        <animateMotion dur="${chu.toFixed(1)}s" begin="${(k * chu / n).toFixed(2)}s" repeatCount="indefinite"
+          keyPoints="0;1" keyTimes="0;1" calcMode="linear"><mpath href="#day${i}"/></animateMotion>
+        <animate attributeName="fill-opacity" dur="${chu.toFixed(1)}s" begin="${(k * chu / n).toFixed(2)}s"
+          values="0;.95;.95;0" keyTimes="0;.12;.78;1" repeatCount="indefinite"/></circle>`;
+    }
+  });
+
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.innerHTML = d + hat;
+}
+
+function ve(docs) {
   const by = {}, ds = [];
   docs.forEach(f => { const p = f.project || 'KHÁC'; if (!by[p]) { by[p] = []; ds.push(p); } by[p].push(f); });
   if (!ds.length) { $('#tom').textContent = 'Chưa có tài liệu nào.'; return; }
   ds.sort((a, b) => by[b].length - by[a].length);
 
-  // Tua dài nhất giao cho hub nhiều tài liệu nhất — để chấm không bị chen chúc
   const tua = HINH.soi.slice().sort((a, b) => b.length - a.length);
-  const W = HINH.w, H = HINH.h;
-  const toa = ([x, y]) => [x * W, y * H];                 // JSON lưu 0..1, SVG dùng pixel ảnh
+  const toa = ([x, y]) => [x * HINH.w, y * HINH.h];
+  const cuaHub = {};
 
   let o = '';
   ds.forEach((hub, i) => {
-    const soi = tua[i % tua.length];
+    const soi = tua[i % tua.length]; cuaHub[hub] = soi;
     const c = mau(0.1 + nn(bam(hub), 100) * 0.9), n = by[hub].length;
-
-    // Chấm hub nằm ở gốc tua, tức trên vành chuông
     const g = toa(soi[0]);
-    o += `<circle cx="${g[0].toFixed(0)}" cy="${(g[1] - 14).toFixed(0)}" r="9" fill="${c}"
+    o += `<circle cx="${g[0].toFixed(0)}" cy="${(g[1]-14).toFixed(0)}" r="9" fill="${c}"
             stroke="#fff" stroke-opacity=".55" stroke-width="2"
             data-ten="${SB.esc(hub)}" data-hub="${n} tài liệu" data-la-hub="1"/>`;
-
-    // Mỗi tài liệu một chấm, rải dọc đúng sợi tua đã dò từ ảnh
     by[hub].forEach((f, k) => {
       const u = n > 1 ? 0.05 + (k / (n - 1)) * 0.92 : .45;
       const p = toa(diemTren(soi, u));
@@ -219,43 +232,62 @@ function ve(docs, HINH) {
   });
   $('#lop').innerHTML = o;
   $('#lop').removeAttribute('aria-hidden');
+
+  // Nút có thư mục thì cắm vào đúng sợi tua đang giữ tài liệu của nó;
+  // bốn công cụ AI cắm vào các sợi còn trống.
+  const daDung = new Set(Object.values(cuaHub));
+  const con = tua.filter(s => !daDung.has(s));
+  let j = 0;
+  GAN = {};
+  NUT.forEach(n => { GAN[n.id] = (n.hub && cuaHub[n.hub]) || con[j++ % Math.max(con.length, 1)]; });
+
   veRail(by);
+  veNoi();
 
   const coChu = docs.filter(f => SB.ghepText(f).trim()).length;
   const rieng = docs.filter(f => String(f.rieng) === '1').length;
   $('#tom').textContent = `${docs.length} tài liệu · ${ds.length} nhánh · ${coChu} đọc được chữ · ${rieng} riêng tư`;
 }
 
-/* Rê chuột vào chấm ra tên tài liệu */
 $('#jfPage').addEventListener('mouseover', ev => {
   const c = ev.target.closest('#lop circle'), n = $('#nhan');
   if (!c) { n.classList.remove('hien'); return; }
   const r = c.getBoundingClientRect();
-  n.textContent = c.dataset.laHub
-    ? c.dataset.ten + '  ·  ' + c.dataset.hub
-    : c.dataset.ten + '  ·  ' + c.dataset.hub + (c.dataset.rieng ? '  🔒' : '');
+  n.textContent = c.dataset.ten + '  ·  ' + c.dataset.hub + (c.dataset.rieng ? '  🔒' : '');
   n.style.left = (r.left + r.width / 2) + 'px';
   n.style.top = r.top + 'px';
   n.classList.add('hien');
 });
 
-/* Ba nút trên thanh công cụ của Second Brain vẫn gửi tín hiệu như thời Ngân Hà.
-   Nhận ở đây rồi chuyển cho add-on, để nút bấm vẫn ăn chứ không thành nút chết. */
-addEventListener('message', ev => {
-  const A = window.XtruongJellyfishMotionAddon, t = ev.data && ev.data.type;
-  if (!A || !t) return;
-  if (t === 'XTMK_PAUSE') { const a = A.active; if (a) { window.__dung = !window.__dung; window.__dung ? a.pause() : a.resume(); } }
-  if (t === 'XTMK_SPEED' && A.active) A.active.setSpeed(ev.data.speed || 1);
+/* Gắn MỘT lần. veRail() chạy nhiều lượt, gắn bên trong thì bấm một cái
+   chạy hai lượt, lọc bật rồi tắt ngay. */
+$('#rail').addEventListener('click', ev => {
+  const b = ev.target.closest('.nut');
+  if (!b || b.disabled) return;
+  const dangChon = b.classList.contains('chon'), lop = $('#lop');
+  $('#rail').querySelectorAll('.nut').forEach(x => x.classList.remove('chon'));
+  if (dangChon) { lop.removeAttribute('data-chon'); return; }
+  b.classList.add('chon');
+  lop.setAttribute('data-chon', b.dataset.hub);
+  lop.querySelectorAll('circle').forEach(c =>
+    c.classList.toggle('sang', c.dataset.hub === b.dataset.hub || c.dataset.ten === b.dataset.hub));
 });
 
-veRail({});     // dựng dải nút ngay, chưa có số liệu cũng không mất nút
+/* Ba nút trên thanh công cụ Second Brain vẫn gửi tín hiệu như thời Ngân Hà */
+addEventListener('message', ev => {
+  const A = window.XtruongJellyfishMotionAddon, t = ev.data && ev.data.type;
+  if (!A || !A.active || !t) return;
+  if (t === 'XTMK_PAUSE') { window.__dung = !window.__dung; window.__dung ? A.active.pause() : A.active.resume(); }
+  if (t === 'XTMK_SPEED') A.active.setSpeed(ev.data.speed || 1);
+});
 
-Promise.all([
-  fetch('sua-toado.json').then(r => r.json()),
-  SB.ensureDocs(),
-]).then(([hinh, d]) => {
+veRail({});
+let hz; addEventListener('resize', () => { clearTimeout(hz); hz = setTimeout(veNoi, 200); });
+
+Promise.all([fetch('sua-toado.json').then(r => r.json()), SB.ensureDocs()]).then(([hinh, d]) => {
+  HINH = hinh;
   if (!d.length) { $('#tom').textContent = 'Chưa tải được danh mục — nhập token ở trang chính rồi chạy đồng bộ.'; return; }
-  ve(d, hinh);
+  ve(d);
 }).catch(e => { $('#tom').textContent = 'Lỗi tải: ' + e.message; });
 </script>
 </body>
