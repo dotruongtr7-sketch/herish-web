@@ -137,6 +137,12 @@
 a.bc-pop-open{display:block;text-align:center;text-decoration:none;box-sizing:border-box}
 .bc-node.bc-hub .bd{width:15px;height:15px}
 .bc-node.bc-hub .bl{font-size:11px;font-weight:800;letter-spacing:.05em;background:rgba(8,14,34,.9)}
+/* Sao to nhỏ khác nhau cho có chiều sâu — nhìn như sao gần sao xa,
+   thay vì một rừng chấm y hệt nhau. */
+.bc-node.bc-to .bd{width:13px;height:13px;box-shadow:0 0 18px 5px var(--bc,#9c74ff)}
+.bc-node.bc-nho .bd{width:6px;height:6px;opacity:.72;box-shadow:0 0 7px 2px var(--bc,#9c74ff)}
+.bc-node.bc-raw .bd{opacity:.42}
+.bc-node:hover .bd{opacity:1}
 /* Ngân Hà chỉ còn chấm sao, không chữ nào cả — kể cả tên 12 hub dự án.
    Rê chuột vào chấm nào thì nhãn của chấm đó mới hiện. */
 .bc-node .bl{display:none}
@@ -655,6 +661,9 @@ bind();render();
       var cx=railW+(W-railW)*0.52,cy=H*0.55;
       var rx=(W-railW)*0.40,ry=H*0.36,GA=2.399963;
       var show=[],lines=[],dots=[],extraN=0;
+      // Băm tên tệp thành một con số cố định. Dùng nó để rải sao cho tự nhiên
+      // mà vẫn đứng yên — nếu dùng số ngẫu nhiên thì mỗi lần vẽ lại sao sẽ nhảy chỗ.
+      function xtBam(s){var h=5381;for(var i=0;i<s.length;i++){h=((h*33)^s.charCodeAt(i))>>>0;}return h;}
       function put(n,x,y,cls,delay,fx,fy){
         var i=show.length; show.push(n);
         lines.push('<line x1="'+fx.toFixed(0)+'" y1="'+fy.toFixed(0)+'" x2="'+x.toFixed(0)+'" y2="'+y.toFixed(0)+'" stroke="'+n.color+'" stroke-opacity="'+(cls.indexOf('bc-raw')>=0?'0.06':'0.15')+'"/>');
@@ -665,15 +674,20 @@ bind();render();
         var sector=2*Math.PI/P,ac=-Math.PI/2+pi*sector+sector/2;
         var hx=cx+Math.cos(ac)*rx*0.50,hy=cy+Math.sin(ac)*ry*0.50;
         put(pr.hub,hx,hy,'bc-hub',(pi%5)*0.4,cx,cy);
-        var CAP=14,list=pr.files.slice(0,CAP);
+        var CAP=24,list=pr.files.slice(0,CAP);
         extraN+=Math.max(0,pr.files.length-CAP);
-        var cols=Math.max(1,Math.ceil(Math.sqrt(list.length))),rowsT=Math.ceil(list.length/cols)||1;
+        // Rải theo xoắn ốc thay vì lưới ô vuông — trông như chòm sao thật,
+        // không đều đặn như bàn cờ. Lệch nhẹ theo mã tệp để mỗi chòm một dáng,
+        // nhưng vẫn cố định: vẽ lại bao nhiêu lần cũng ra đúng chỗ cũ.
         list.forEach(function(f,fi){
-          var row=Math.floor(fi/cols),col=fi%cols;
-          var frac=cols>1?(col/(cols-1)-0.5):0;
-          var ang=ac+frac*sector*0.76;
-          var rad=0.72+(rowsT>1?(row/(rowsT-1))*0.28:0);
-          put(f,cx+Math.cos(ang)*rx*rad,cy+Math.sin(ang)*ry*rad,f.kind==='raw'?'bc-raw':'',(fi%7)*0.4,hx,hy);
+          var h=xtBam(String(f.key||f.label||fi));
+          var t=(fi+0.7)/Math.max(CAP,list.length+2);
+          var xoan=((fi*GA)%(2*Math.PI))/(2*Math.PI)-0.5;
+          var ang=ac+xoan*sector*0.88+((h%100)/100-0.5)*sector*0.14;
+          var rad=0.60+Math.sqrt(t)*0.42+(((h>>7)%100)/100)*0.07;
+          var co=f.kind==='raw'?'bc-raw ':'';
+          co+=(h%7===0?'bc-to':(h%3===0?'bc-nho':''));
+          put(f,cx+Math.cos(ang)*rx*rad,cy+Math.sin(ang)*ry*rad,co,(h%13)*0.31,hx,hy);
         });
       });
       var MAX=P?20:48,inner=nodes.slice(0,MAX);
@@ -685,7 +699,26 @@ bind();render();
       });
       window.__xtShow=show;
       var extra=extraN>0?'<div class="bc-more">+'+extraN+' mục khác</div>':'';
-      h2.innerHTML='<svg class="bc-links" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none">'+lines.join('')+'</svg>'+dots.join('')+extra;
+      // Nền sao li ti: tạo chiều sâu, nhìn như nhìn vào vũ trụ thật chứ không phải
+      // mấy chấm lơ lửng trên nền trơn. Vị trí cố định theo chỉ số nên không nhấp nháy loạn.
+      var neon='';
+      for(var k=0;k<160;k++){
+        var hk=xtBam('nen'+k);
+        var nx=(hk%1000)/1000*W, ny=((hk>>10)%1000)/1000*H;
+        var nr=0.5+((hk>>20)%3)*0.45, no=0.10+((hk>>5)%28)/100;
+        neon+='<circle cx="'+nx.toFixed(0)+'" cy="'+ny.toFixed(0)+'" r="'+nr.toFixed(1)+'" fill="#cfe2ff" fill-opacity="'+no.toFixed(2)+'"/>';
+      }
+      // Quầng sáng mờ quanh mỗi chòm, lấy màu của chính dự án đó
+      var quang='';
+      tree.forEach(function(pr,pi){
+        var sc=2*Math.PI/P,a2=-Math.PI/2+pi*sc+sc/2;
+        var qx=cx+Math.cos(a2)*rx*0.74,qy=cy+Math.sin(a2)*ry*0.74;
+        quang+='<circle cx="'+qx.toFixed(0)+'" cy="'+qy.toFixed(0)+'" r="'+(Math.min(rx,ry)*0.30).toFixed(0)+'" fill="url(#bcGlow'+pi+')"/>';
+      });
+      var defs='<defs>'+tree.map(function(pr,pi){
+        return '<radialGradient id="bcGlow'+pi+'"><stop offset="0%" stop-color="'+pr.color+'" stop-opacity="0.13"/><stop offset="100%" stop-color="'+pr.color+'" stop-opacity="0"/></radialGradient>';
+      }).join('')+'</defs>';
+      h2.innerHTML='<svg class="bc-links" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none">'+defs+neon+quang+lines.join('')+'</svg>'+dots.join('')+extra;
     }).catch(function(){});
   };
   document.addEventListener('click',function(e){
