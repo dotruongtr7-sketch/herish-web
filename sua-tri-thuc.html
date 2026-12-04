@@ -129,8 +129,8 @@ function veTua(hub, ds, x0, y0, cao, mau, idx, W) {
             style="animation:thoi ${(2.3 + (hf % 9) * .36).toFixed(1)}s ease-in-out ${((hf % 13) * .2).toFixed(2)}s infinite"/>`;
   });
   const cuoi = pt[pt.length - 1];
-  // So le trên/dưới để nhãn hai tua cạnh nhau không chồng chữ
-  o += `<text x="${cuoi[0].toFixed(1)}" y="${(cuoi[1] + (idx % 2 ? 30 : 16)).toFixed(1)}" text-anchor="middle"
+  // So le 3 bậc: tua giữa dài gần bằng nhau nên 2 bậc vẫn còn dính chữ
+  o += `<text x="${cuoi[0].toFixed(1)}" y="${(cuoi[1] + 15 + (idx % 3) * 14).toFixed(1)}" text-anchor="middle"
           font-size="9" fill="${mau}" fill-opacity=".9" letter-spacing="1.1"
           font-family="Segoe UI,sans-serif">${SB.esc(hub)} · ${ds.length}</text>`;
   return `<g style="animation:lac ${(5 + (idx % 4) * 1.1).toFixed(1)}s ease-in-out ${((idx % 6) * .6).toFixed(1)}s infinite;transform-origin:${x0.toFixed(0)}px ${y0.toFixed(0)}px">${o}</g>`;
@@ -162,7 +162,7 @@ function ve(docs) {
     const a = Math.PI * (0.12 + t * 0.76);
     const x0 = cx - Math.cos(a) * rx * 0.95;
     const y0 = cy + Math.sin(a) * ry * 0.70 + ry * 0.46;
-    const cao = (H - y0 - 40) * (0.46 + Math.min(by[hub].length, 30) / 30 * 0.5);
+    const cao = (H - y0 - 72) * (0.46 + Math.min(by[hub].length, 30) / 30 * 0.5);  // chừa đáy cho nhãn
     tua += veTua(hub, by[hub], x0, y0, cao, TIM[i % TIM.length], i, W);
   });
 
