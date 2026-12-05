@@ -603,4 +603,109 @@ body.motion-off .jelly-swimmer,body.jelly-swim-paused .jelly-swimmer{animation-p
 })();
 
 </script>
+
+<script src="sb-kit.js"></script>
+<script>
+/* ===== NOI-DU-LIEU-THAT =====================================================
+   V14 vốn là vỏ trưng bày: 0 lần gọi mạng, 0 lần đọc Google Sheet, mọi con số
+   là chữ viết cứng ('3 Dự án', 'Nguồn: —'). Đoạn này cắm dữ liệu thật vào,
+   và nối 12 mục menu sang các trang module đang có.
+   Nguyên tắc: tải lỗi thì ĐỂ NGUYÊN dấu '—', tuyệt đối không bịa số. */
+(function () {
+  'use strict';
+  var TRANG = {
+    'Sứa tri thức': 'sua-tri-thuc.html',
+    'DNA và mục tiêu': 'dna-muc-tieu.html',
+    'Hồ tri thức': 'ho-tri-thuc.html',
+    'Kho skill': 'kho-skill.html',
+    'Kế hoạch và lịch': 'ke-hoach.html',
+    'Nội dung': 'noi-dung.html',
+    'Đo lường': 'do-luong.html',
+    'Trung tâm kết nối': 'ket-noi.html',
+    'Dự án': 'secondbrain-v13.html#/projects',
+    'Khách hàng': 'secondbrain-v13.html#/customers',
+    'Tài chính': 'secondbrain-v13.html#/finance',
+    'Cài đặt': 'secondbrain-v13.html#/settings'
+  };
+
+  /* --- khung nhúng trang module --- */
+  var khung = document.createElement('iframe');
+  khung.id = 'khungModule';
+  khung.setAttribute('title', 'Trang Second Brain');
+  khung.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;background:#04071b;z-index:30;display:none';
+  var me = document.getElementById('main') || document.querySelector('.main') || document.body;
+  me.appendChild(khung);
+
+  function moTrang(ten) {
+    var u = TRANG[ten];
+    if (!u) { dongTrang(); return false; }
+    // dấu thời gian để khung luôn lấy bản mới, khỏi dính cache 10 phút của GitHub Pages
+    khung.src = u + (u.indexOf('?') < 0 ? '?' : '&') + 'v=' + Date.now();
+    khung.style.display = 'block';
+    var s = document.getElementById('scene'), p = document.getElementById('placeholder');
+    if (s) s.hidden = true; if (p) p.hidden = true;
+    return true;
+  }
+  function dongTrang() { khung.style.display = 'none'; khung.removeAttribute('src'); }
+
+  // Bắt ở pha BẮT (capture) để chặn trước trình xử lý sẵn có của V14,
+  // vốn chỉ hiện trang minh hoạ 'TRANG MINH HOẠ' chứ không mở gì.
+  var nav = document.getElementById('mainNav');
+  if (nav) nav.addEventListener('click', function (ev) {
+    var b = ev.target.closest('button[data-page]');
+    if (!b) return;
+    var ten = b.dataset.page;
+    nav.querySelectorAll('button').forEach(function (x) { x.classList.toggle('selected', x === b); });
+    if (ten === 'Trang chủ') { dongTrang(); return; }           // để V14 tự lo trang chủ
+    if (TRANG[ten]) { ev.stopPropagation(); ev.preventDefault(); moTrang(ten); }
+  }, true);
+
+  /* --- đổ số thật --- */
+  function dat(el, so) { if (el && so != null) el.textContent = String(so); }
+
+  function docSo(docs, soDauNoi) {
+    var hub = {}, n = 0;
+    docs.forEach(function (f) { var p = f.project || 'KHÁC'; if (!hub[p]) { hub[p] = 1; n++; } });
+    var coChu = docs.filter(function (f) { return SB.ghepText(f).trim(); }).length;
+
+    // Ô số trên thanh đầu. Sửa thẳng thẻ <b> thay vì thay chuỗi bằng biểu
+    // thức chính quy — vừa chắc hơn, vừa không phải lo thoát dấu gạch chéo.
+    var pill = document.querySelectorAll('.toolbar .stat-pill');
+    dat(pill[0] && pill[0].querySelector('b'), n);
+    dat(pill[1] && pill[1].querySelector('b'), docs.length);
+    dat(pill[2] && pill[2].querySelector('b'), soDauNoi);
+
+    // Thẻ tổng quan giữa màn
+    var row = document.querySelectorAll('.quick-stats .quick-row strong');
+    dat(row[0], n); dat(row[1], docs.length);
+    if (soDauNoi != null) dat(row[2], soDauNoi);
+
+    // Khối 'Hoạt động gần đây' — thay câu chờ kết nối bằng số thật
+    var tt = document.querySelector('.activity-card .demo-small, .glass-card .demo-small');
+    var tieu = [].slice.call(document.querySelectorAll('.glass-card strong'))
+      .filter(function (e) { return /Hoạt động gần đây/.test(e.textContent); })[0];
+    var the = tieu && tieu.closest('.glass-card');
+    if (the) {
+      var cho = the.querySelector('.activity-item, li, p, div:not(.card-head)');
+      var dong = the.querySelectorAll('div');
+      [].forEach.call(dong, function (d) {
+        if (/Chờ kết nối dữ liệu/.test(d.textContent) && d.children.length === 0) d.textContent = 'Đã kết nối Google Sheet';
+        if (/Hoạt động thực tế sẽ hiển thị tại đây/.test(d.textContent) && d.children.length === 0)
+          d.textContent = docs.length + ' tài liệu · ' + n + ' nhánh · ' + coChu + ' đọc được chữ';
+      });
+      if (tt) tt.textContent = 'Số liệu đọc trực tiếp từ kho tài liệu, không phải dữ liệu mẫu';
+    }
+  }
+
+  Promise.all([
+    SB.ensureDocs(),
+    fetch('connectors/connectors.json').then(function (r) { return r.json(); })
+      .then(function (j) { return (j.items || []).length; }).catch(function () { return null; })
+  ]).then(function (kq) {
+    var docs = kq[0] || [];
+    if (!docs.length) return;      // không có dữ liệu thì để nguyên dấu '—'
+    docSo(docs, kq[1]);
+  }).catch(function () { /* im lặng: thà để '—' còn hơn hiện số sai */ });
+})();
+</script>
 </body></html>
