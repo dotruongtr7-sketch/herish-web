@@ -6,189 +6,209 @@
 <title>DNA và mục tiêu · Second Brain</title>
 <link rel="stylesheet" href="sb-kit.css">
 <style>
-/* Nút tải file cho từng ô */
-/* Một ô tải tổng đặt trên đầu biểu mẫu */
-.hopTai{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 20px;
-  padding:12px 14px;border:1px dashed #3a2d6b;border-radius:11px;background:#0d0a26}
-.hopTai.keo{border-color:#7c5cd6;background:#140d33}
-.nutTai{font:inherit;font-size:12px;letter-spacing:.03em;color:#e6ddff;background:#241a52;
-  border:1px solid #4a3a85;border-radius:8px;padding:7px 14px;cursor:pointer;font-weight:600;flex:0 0 auto}
+/* Hàng chọn dự án */
+.duAn{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
+.duAn button{font:inherit;font-size:12px;letter-spacing:.04em;color:#b9aee0;background:#0d0a26;
+  border:1px solid #2e2560;border-radius:999px;padding:7px 15px;cursor:pointer}
+.duAn button:hover{border-color:#7c5cd6;color:#efe6ff}
+.duAn button.chon{background:#6d4ecf;border-color:#8b5cf6;color:#fff;font-weight:600}
+.duAn button .so{opacity:.65;font-size:10.5px;margin-left:5px}
+
+/* Ô tải file */
+.hopTai{display:flex;align-items:center;gap:13px;flex-wrap:wrap;margin:0 0 18px;
+  padding:16px 16px;border:1px dashed #3a2d6b;border-radius:12px;background:#0d0a26}
+.hopTai.keo{border-color:#7c5cd6;background:#150e38}
+.nutTai{font:inherit;font-size:12.5px;color:#e6ddff;background:#241a52;border:1px solid #4a3a85;
+  border-radius:9px;padding:8px 16px;cursor:pointer;font-weight:600;flex:0 0 auto}
 .nutTai:hover{border-color:#a17aff;background:#2f2168}
-.tenTep{font-size:11px;color:#8a7cc0;line-height:1.5}
+.phuTai{font-size:11px;color:#8a7cc0;line-height:1.55;flex:1;min-width:220px}
+
+/* Danh sách tài liệu DNA */
+.dsDna{list-style:none;padding:0;margin:0 0 18px;display:flex;flex-direction:column;gap:8px}
+.dsDna li{display:flex;align-items:center;gap:11px;padding:11px 13px;background:#0b0922;
+  border:1px solid #241c4e;border-radius:10px;font-size:12px}
+.dsDna .ten{flex:1;color:#e2daff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dsDna .meta{font-size:10.5px;color:#7a6ba8;white-space:nowrap}
+.dsDna button{font:inherit;font-size:10.5px;color:#b9aee0;background:#171040;border:1px solid #3a2d6b;
+  border-radius:6px;padding:4px 9px;cursor:pointer}
+.dsDna button:hover{border-color:#7c5cd6;color:#fff}
+.dsDna button.xoa:hover{border-color:#d8345f;color:#ff9db3}
+.xem{white-space:pre-wrap;font-size:11.5px;line-height:1.6;color:#b9aee0;background:#08071a;
+  border:1px solid #241c4e;border-top:0;border-radius:0 0 10px 10px;padding:13px;max-height:340px;overflow:auto;margin:-8px 0 0}
+.trongRong{color:#6f61a0;font-size:12px;padding:16px 2px}
 </style>
 </head>
 <body>
 <h1>DNA và mục tiêu</h1>
-<p class="sb-sub">Nơi Anh tự viết. Đây là thứ mọi việc khác đọc trước khi làm — để nội dung, kế hoạch, báo cáo đều nói cùng một giọng.</p>
-
-<div class="sb-note">Trang này bắt đầu <b>trống hoàn toàn</b>. Em không điền sẵn chữ mẫu nào, vì DNA mà bịa thì còn tệ hơn là để trống.</div>
-<div class="sb-note">Có <b>một nút tải tổng</b> ở đầu biểu mẫu — chọn nhiều file một lúc cũng được.
-Em đọc file, cắt theo đầu mục <code>##</code> rồi tự xếp từng phần vào đúng ô.
-Phần nào không chắc thuộc ô nào thì em <b>bỏ qua</b> chứ không đoán bừa.
-File của Anh nằm ở <code>G:\My Drive\Brain Xtruongmkter\ABOUT ME\</code>. Nhận <b>.md</b> và <b>.txt</b>.</div>
+<p class="sb-sub">Mỗi dự án một bộ DNA riêng. Tải file lên, không phải gõ tay.</p>
 
 <div id="tt"></div>
-<form id="f" style="display:none">
-  <label class="sb-lab" for="x1">Mình là ai</label>
-  <textarea class="sb-in" id="x1" placeholder="Một đoạn ngắn: Anh là ai, làm gì, cho ai."></textarea>
+<div id="than" style="display:none">
+  <div class="duAn" id="duAn"></div>
 
-  <label class="sb-lab" for="x2">Khách của mình là ai</label>
-  <textarea class="sb-in" id="x2" placeholder="Người thật, nỗi đau thật. Dùng lời họ nói, đừng tưởng tượng."></textarea>
+  <div class="hopTai" id="hopTai">
+    <button type="button" class="nutTai" id="nutTai">⬆ Tải file DNA lên</button>
+    <span class="phuTai" id="phuTai"></span>
+    <input type="file" id="inpTep" accept=".md,.markdown,.txt,text/plain,text/markdown" multiple hidden>
+  </div>
 
-  <label class="sb-lab" for="x3">Giọng nói thương hiệu</label>
-  <textarea class="sb-in" id="x3" placeholder="Xưng hô thế nào, được nói gì, tuyệt đối tránh gì."></textarea>
+  <ul class="dsDna" id="dsDna"></ul>
 
-  <label class="sb-lab" for="x4">Lằn ranh — thứ không bao giờ làm</label>
-  <textarea class="sb-in" id="x4" placeholder="Ví dụ: không bịa số, không hứa điều sản phẩm không làm được, không nhắn dồn khách."></textarea>
-  <div class="sb-hint">Phần này quan trọng nhất. Mọi thứ tự động sinh ra sau này đều phải tôn trọng nó.</div>
+  <label class="sb-lab" for="ghiChu">Ghi chú thêm</label>
+  <textarea class="sb-in" id="ghiChu" placeholder="Gõ thẳng vào đây nếu không có file."></textarea>
 
-  <label class="sb-lab" for="x5">Mục tiêu quý này</label>
-  <textarea class="sb-in" id="x5" placeholder="Con số cụ thể và mốc thời gian. Ví dụ: CERISH đạt 300 đơn/tháng trước 31/03."></textarea>
-
-  <div class="sb-bar" style="margin-top:18px">
-    <button type="submit" class="sb-btn primary" id="btn">Lưu lên Sheet</button>
+  <div class="sb-bar" style="margin-top:16px">
+    <button type="button" class="sb-btn primary" id="btnLuu">Lưu lên Sheet</button>
     <span class="sb-sum" id="st"></span>
   </div>
-</form>
+</div>
 
 <script src="sb-kit.js"></script>
 <script>
 const $ = s => document.querySelector(s);
-const F = ['x1','x2','x3','x4','x5'];
 
+/* Mỗi tài liệu DNA là MỘT DÒNG riêng trên Sheet, không gộp chung một gói.
+   saveState() cũ nhét tất cả vào một ô — mà ô Sheet chỉ chứa 50.000 ký tự,
+   riêng hai file ABOUT ME của Anh đã 21.245 ký tự, thêm vài dự án là vỡ.
+   Nội dung dài thì chẻ ra các cột text · text2 … text20 như tab tài liệu. */
+const BANG = 'dna', O = 45000, TRAN_O = 20;
+
+function cheRaCot(chu) {
+  const o = {};
+  let s = String(chu || ''), i = 0;
+  while (s.length && i < TRAN_O) {
+    o[i ? 'text' + (i + 1) : 'text'] = s.slice(0, O);
+    s = s.slice(O); i++;
+  }
+  return o;
+}
+
+let KHO = [];          // tất cả dòng DNA đang có
+let DA = '';           // dự án đang chọn
+
+const slug = s => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+  .replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+
+function duAnCo() {
+  // Lấy từ chính các nhánh tài liệu thật, cộng thêm BẢN THÂN
+  const t = {};
+  (SB.docs() || []).forEach(f => { const p = f.project || ''; if (p) t[p] = 1; });
+  KHO.forEach(r => { if (r.project) t[r.project] = 1; });
+  t['BẢN THÂN'] = 1;
+  return Object.keys(t).sort((a, b) => a.localeCompare(b, 'vi'));
+}
+
+function veDuAn() {
+  const ds = duAnCo();
+  if (!DA || ds.indexOf(DA) < 0) DA = ds.indexOf('BẢN THÂN') >= 0 ? 'BẢN THÂN' : ds[0];
+  $('#duAn').innerHTML = ds.map(p => {
+    const n = KHO.filter(r => r.project === p && r.kind === 'file').length;
+    return `<button type="button" data-p="${SB.esc(p)}" class="${p === DA ? 'chon' : ''}">${SB.esc(p)}`
+      + (n ? `<span class="so">${n}</span>` : '') + '</button>';
+  }).join('');
+}
+
+function veDanhSach() {
+  const ds = KHO.filter(r => r.project === DA && r.kind === 'file');
+  $('#phuTai').textContent = 'Thả file vào đây hoặc bấm nút. Nhận .md và .txt, chọn nhiều file một lúc. '
+    + 'File vào thẳng dự án ' + DA + '.';
+  if (!ds.length) {
+    $('#dsDna').innerHTML = '<li class="trongRong">Dự án ' + SB.esc(DA) + ' chưa có tài liệu DNA nào.</li>';
+  } else {
+    $('#dsDna').innerHTML = ds.map(r => {
+      const n = SB.ghepText(r).length;
+      return `<li data-id="${SB.esc(r.id)}">
+        <span class="ten">${SB.esc(r.name)}</span>
+        <span class="meta">${n.toLocaleString('vi-VN')} ký tự · ${SB.esc(r.updated || '')}</span>
+        <button type="button" data-act="xem">Xem</button>
+        <button type="button" data-act="xoa" class="xoa">Xoá</button></li>`;
+    }).join('');
+  }
+  const gc = KHO.filter(r => r.project === DA && r.kind === 'note')[0];
+  $('#ghiChu').value = gc ? SB.ghepText(gc) : '';
+}
+
+function veHet() { veDuAn(); veDanhSach(); }
+
+/* ---- đọc file ---- */
+function nhanTep(ds) {
+  const tep = Array.from(ds || []);
+  if (!tep.length) return;
+  const nen = tep.filter(t => /\.(docx?|pdf|xlsx?|pptx?)$/i.test(t.name));
+  const doc = tep.filter(t => !/\.(docx?|pdf|xlsx?|pptx?)$/i.test(t.name));
+  Promise.all(doc.map(t => new Promise(res => {
+    const r = new FileReader();
+    r.onload = () => res({ ten: t.name, chu: String(r.result).replace(/\r\n/g, '\n').trim() });
+    r.onerror = () => res(null);
+    r.readAsText(t, 'utf-8');
+  }))).then(kq => {
+    const hom = new Date().toISOString().slice(0, 10);
+    kq.filter(x => x && x.chu).forEach(x => {
+      const id = 'dna_' + slug(DA) + '_' + slug(x.ten);
+      KHO = KHO.filter(r => r.id !== id);                 // tải lại cùng tên thì ghi đè
+      KHO.push(Object.assign({ id: id, project: DA, kind: 'file', name: x.ten, updated: hom }, cheRaCot(x.chu)));
+    });
+    veHet();
+    let s = kq.filter(Boolean).length + ' file đã đọc vào ' + DA + '. Bấm Lưu để ghi lên Sheet.';
+    if (nen.length) s += '  ·  Bỏ qua ' + nen.length + ' file .docx/.pdf — chưa đọc được định dạng nén.';
+    $('#st').textContent = s;
+  });
+}
+
+/* ---- gắn sự kiện ---- */
+$('#duAn').addEventListener('click', e => {
+  const b = e.target.closest('button[data-p]'); if (!b) return;
+  DA = b.dataset.p; veHet(); $('#st').textContent = '';
+});
+$('#nutTai').addEventListener('click', () => $('#inpTep').click());
+$('#inpTep').addEventListener('change', () => { nhanTep($('#inpTep').files); $('#inpTep').value = ''; });
+['dragenter', 'dragover'].forEach(s => $('#hopTai').addEventListener(s, e => { e.preventDefault(); $('#hopTai').classList.add('keo'); }));
+['dragleave', 'drop'].forEach(s => $('#hopTai').addEventListener(s, e => { e.preventDefault(); $('#hopTai').classList.remove('keo'); }));
+$('#hopTai').addEventListener('drop', e => nhanTep(e.dataTransfer.files));
+
+$('#dsDna').addEventListener('click', e => {
+  const b = e.target.closest('button[data-act]'); if (!b) return;
+  const li = b.closest('li'), id = li.dataset.id;
+  const r = KHO.filter(x => x.id === id)[0]; if (!r) return;
+  if (b.dataset.act === 'xoa') {
+    KHO = KHO.filter(x => x.id !== id); veHet();
+    $('#st').textContent = 'Đã bỏ khỏi danh sách. Bấm Lưu để ghi lại.';
+    return;
+  }
+  const co = li.nextElementSibling && li.nextElementSibling.classList.contains('xem');
+  $('#dsDna').querySelectorAll('.xem').forEach(x => x.remove());
+  if (co) return;
+  const d = document.createElement('div');
+  d.className = 'xem'; d.textContent = SB.ghepText(r);
+  li.insertAdjacentElement('afterend', d);
+});
+
+$('#btnLuu').addEventListener('click', () => {
+  const gcId = 'dna_' + slug(DA) + '_ghichu', gc = $('#ghiChu').value.trim();
+  KHO = KHO.filter(r => r.id !== gcId);
+  if (gc) KHO.push(Object.assign({ id: gcId, project: DA, kind: 'note', name: 'Ghi chú',
+                                   updated: new Date().toISOString().slice(0, 10) }, cheRaCot(gc)));
+  $('#btnLuu').disabled = true; $('#st').textContent = 'Đang lưu…';
+  SB.post({ action: 'replace', collection: BANG, rows: KHO })
+    .then(r => { $('#st').textContent = (r && r.ok)
+      ? 'Đã lưu ' + KHO.length + ' mục lúc ' + new Date().toLocaleTimeString('vi-VN')
+      : 'Lỗi: ' + ((r && r.error) || 'không rõ'); })
+    .catch(e => { $('#st').textContent = 'Lỗi: ' + e.message; })
+    .then(() => { $('#btnLuu').disabled = false; veHet(); });
+});
+
+/* ---- nạp ---- */
 if (!SB.token()) {
   $('#tt').innerHTML = SB.trong('Chưa kết nối Google Sheet',
     'Mở trang chính, bấm chip 🔑 ở góc phải để nhập token. Chưa có token thì không lưu được.');
 } else {
-  SB.loadState('dna').then(d => {
-    $('#f').style.display = '';
-    if (d) F.forEach(k => { if (d[k]) $('#' + k).value = d[k]; });
-    const co = d && F.some(k => (d[k] || '').trim());
-    $('#st').textContent = co ? 'Đã có nội dung, sửa rồi bấm Lưu.' : 'Chưa có gì. Viết được tới đâu lưu tới đó.';
-  });
+  SB.ensureDocs().then(() => SB.get({ action: 'read', collection: BANG })).then(r => {
+    KHO = ((r && r.rows) || []).filter(x => x && x.id && x.id !== 'state');
+    $('#than').style.display = '';
+    veHet();
+    $('#st').textContent = KHO.length ? KHO.length + ' mục đã lưu.' : 'Chưa có gì. Tải file lên để bắt đầu.';
+  }).catch(e => { $('#tt').innerHTML = SB.trong('Không đọc được dữ liệu', e.message); });
 }
-
-/* ---- MỘT nút tải tổng, tự chia nội dung vào đúng ô --------------------
-   Tải từng ô là vô nghĩa: file 01_ABOUT_ME.md đã chứa sẵn cả phần "mình là
-   ai", "giọng văn" lẫn "ranh giới". Nên đọc cả file, cắt theo đầu mục `##`
-   rồi xếp từng phần vào ô hợp nhất.
-   Đọc hoàn toàn trong trình duyệt, không gửi file đi đâu. Chữ vào ô là Anh
-   sửa được, bấm Lưu mới ghi lên Sheet. */
-const NHAN = '.md,.markdown,.txt,text/plain,text/markdown';
-
-const LUAT = [
-  { o: 'x1', tu: ['thong tin co ban', 'vai tro', 'ho ten', 'xung ho', 'chuc vu', 'chuyen mon', 'su menh ca nhan', 'muc tieu lon', 'dinh vi', 'positioning', 'origin story', 'ly do ton tai', 'ca tinh', 'so thich'] },
-  { o: 'x2', tu: ['doi tuong phuc vu', 'phuc vu ai', 'khach hang', 'avatar', 'khach muc tieu', 'noi dau', 'pain point', 'khat khao'] },
-  { o: 'x3', tu: ['phong cach giao tiep', 'giong van', 'tong giong', 'tone of voice', 'giong thuong hieu', 'tu ngu', 'cach viet', 'van hoa', 'ngon ngu noi bo', 'keywords'] },
-  { o: 'x4', tu: ['ranh gioi', 'khong duoc lam', 'khong bao gio lam', 'cam dung', 'tuyet doi khong', 'disqualifying', 'anti-positioning', 'khong phuc vu ai', 'khong phai la gi', 'nguyen tac'] },
-  { o: 'x5', tu: ['muc tieu', 'nam toi', 'noi muon den', 'tam nhin', 'vision', 'chien luoc', 'canh bac'] },
-];
-
-const bo = s => String(s || '').toLowerCase().normalize('NFD')
-  .replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd');
-
-/* Cắt file theo đầu mục `##` (giữ `###` nằm trong phần của nó) */
-function catPhan(chu) {
-  const dong = chu.replace(/\r\n/g, '\n').split('\n');
-  const phan = []; let hien = null;
-  dong.forEach(d => {
-    const m = d.match(/^##\s+(.*)$/);
-    if (m) { hien = { tieu: m[1].trim(), than: [] }; phan.push(hien); }
-    else if (hien) hien.than.push(d);
-  });
-  return phan.filter(p => p.than.join('\n').trim());
-}
-
-function xepO(tieu) {
-  const t = bo(tieu);
-  let tot = null, diem = 0;
-  LUAT.forEach(l => {
-    let d = 0;
-    l.tu.forEach(w => { if (t.indexOf(w) >= 0) d += w.length; });   // cụm dài khớp thì chắc hơn
-    if (d > diem) { diem = d; tot = l.o; }
-  });
-  return tot;
-}
-
-function nhetVao(gom, tep, chu) {
-  const phan = catPhan(chu);
-  const ghi = [];
-  if (!phan.length) {                                   // file không có đầu mục thì để nguyên vào ô 1
-    gom.x1 = (gom.x1 || []).concat('【' + tep + '】\n' + chu.trim());
-    return [{ o: 'x1', tieu: '(cả file, không có đầu mục)' }];
-  }
-  phan.forEach(p => {
-    const o = xepO(p.tieu);
-    if (!o) return;                                     // không chắc thì BỎ QUA, không đoán bừa
-    (gom[o] = gom[o] || []).push('【' + tep + ' · ' + p.tieu + '】\n' + p.than.join('\n').trim());
-    ghi.push({ o: o, tieu: p.tieu });
-  });
-  return ghi;
-}
-
-const TEN_O = { x1: 'Mình là ai', x2: 'Khách của mình là ai', x3: 'Giọng nói thương hiệu',
-                x4: 'Lằn ranh', x5: 'Mục tiêu quý này' };
-
-function docNhieuTep(ds) {
-  const tep = Array.from(ds || []).filter(Boolean);
-  if (!tep.length) return;
-  const bao = $('#baoTai');
-  const boQua = tep.filter(t => /\.(docx?|pdf|xlsx?|pptx?)$/i.test(t.name));
-  const doc = tep.filter(t => !/\.(docx?|pdf|xlsx?|pptx?)$/i.test(t.name));
-  bao.textContent = 'Đang đọc ' + doc.length + ' file…';
-
-  Promise.all(doc.map(t => new Promise(res => {
-    const r = new FileReader();
-    r.onload = () => res({ ten: t.name, chu: String(r.result) });
-    r.onerror = () => res(null);
-    r.readAsText(t, 'utf-8');
-  }))).then(kq => {
-    const gom = {}, ghi = [];
-    kq.filter(Boolean).forEach(x => { nhetVao(gom, x.ten, x.chu).forEach(g => ghi.push(g)); });
-
-    F.forEach(k => {
-      if (!gom[k]) return;
-      const o = $('#' + k), them = gom[k].join('\n\n');
-      o.value = o.value.trim() ? o.value.trim() + '\n\n' + them : them;
-    });
-
-    const dem = {};
-    ghi.forEach(g => { dem[g.o] = (dem[g.o] || 0) + 1; });
-    let s = kq.filter(Boolean).length + ' file đã đọc. ';
-    s += ghi.length ? 'Điền vào: ' + Object.keys(dem).map(k => TEN_O[k] + ' (' + dem[k] + ' phần)').join(' · ')
-                    : 'Không nhận ra phần nào khớp với 5 ô — em không đoán bừa, Anh dán tay vào.';
-    if (boQua.length) s += '  ·  Bỏ qua ' + boQua.length + ' file .docx/.pdf (chưa đọc được định dạng nén).';
-    bao.textContent = s;
-  });
-}
-
-(function dungNutTai() {
-  const hop = document.createElement('div');
-  hop.className = 'hopTai';
-  hop.innerHTML = '<button type="button" class="nutTai" id="nutTaiTong">⬆ Tải file DNA lên</button>'
-    + '<span class="tenTep" id="baoTai">Chọn file hoặc kéo thả vào đây. Nhận .md và .txt, chọn được nhiều file một lúc.</span>';
-  const inp = document.createElement('input');
-  inp.type = 'file'; inp.accept = NHAN; inp.multiple = true; inp.hidden = true;
-  hop.appendChild(inp);
-  $('#f').insertBefore(hop, $('#f').firstChild);
-
-  $('#nutTaiTong').addEventListener('click', () => inp.click());
-  inp.addEventListener('change', () => { docNhieuTep(inp.files); inp.value = ''; });
-  ['dragenter', 'dragover'].forEach(s => hop.addEventListener(s, e => { e.preventDefault(); hop.classList.add('keo'); }));
-  ['dragleave', 'drop'].forEach(s => hop.addEventListener(s, e => { e.preventDefault(); hop.classList.remove('keo'); }));
-  hop.addEventListener('drop', e => docNhieuTep(e.dataTransfer.files));
-})();
-
-$('#f').onsubmit = e => {
-  e.preventDefault();
-  const o = {}; F.forEach(k => o[k] = $('#' + k).value.trim());
-  o.capNhat = new Date().toISOString().slice(0, 16).replace('T', ' ');
-  $('#btn').disabled = true; $('#st').textContent = 'Đang lưu…';
-  SB.saveState('dna', o)
-    .then(r => { $('#st').textContent = (r && r.ok) ? 'Đã lưu lúc ' + o.capNhat : 'Lỗi: ' + ((r && r.error) || 'không rõ'); })
-    .catch(err => { $('#st').textContent = 'Lỗi: ' + err.message; })
-    .then(() => { $('#btn').disabled = false; });
-};
 </script>
 </body>
 </html>
