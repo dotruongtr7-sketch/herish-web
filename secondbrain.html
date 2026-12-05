@@ -751,17 +751,24 @@ body.motion-off .jelly-swimmer,body.jelly-swim-paused .jelly-swimmer{animation-p
 
 /* Khung trả lời: V14 để nó trượt ra mép phải, rộng 430px — đọc kết quả dài
    thì chật và lệch mắt. Đưa ra GIỮA màn hình, rộng gấp đôi. */
-.chat-drawer{right:auto!important;left:50%!important;top:50%!important;bottom:auto!important;
+/* Chọn theo ID chứ không theo lớp: quy tắc gốc của V14 vẫn thắng dù em đã
+   đánh !important, nên nâng hẳn độ ưu tiên cho chắc. */
+aside#chatDrawer{right:auto!important;left:50%!important;top:50%!important;bottom:auto!important;
   width:min(940px,93vw)!important;height:min(78vh,800px)!important;
   border:1px solid #8161c9!important;border-radius:18px!important;
   box-shadow:0 30px 90px #000b!important;
-  transform:translate(-50%,-46%) scale(.97)!important;opacity:0;pointer-events:none;
+  transform:translate(-50%,-46%) scale(.97)!important;opacity:0!important;pointer-events:none!important;
   transition:transform .22s ease,opacity .22s ease!important}
-.chat-drawer.open{transform:translate(-50%,-50%) scale(1)!important;opacity:1;pointer-events:auto}
+aside#chatDrawer.open{transform:translate(-50%,-50%) scale(1)!important;opacity:1!important;pointer-events:auto!important}
 /* Trích đoạn có xuống dòng và gạch phân cách — phải giữ nguyên khoảng trắng */
 .chat-messages{padding:22px 26px!important}
 .chat-messages>*{white-space:pre-wrap;line-height:1.62}
 @media (prefers-reduced-motion:reduce){.chat-drawer{transition:none!important}}
+/* Nút mở file trong câu trả lời */
+.nutTep{display:inline-block;font:inherit;font-size:11px;line-height:1.4;letter-spacing:.02em;
+  color:#cdbcff;background:#1b1340;border:1px solid #4a3a85;border-radius:7px;
+  padding:3px 9px;margin:4px 6px 0 0;cursor:pointer;text-decoration:none;white-space:nowrap}
+.nutTep:hover{border-color:#a17aff;color:#fff;background:#271a57}
 </style>
 <script>
 /* ===== NOI-GIONG-NOI ========================================================
@@ -884,6 +891,81 @@ body.motion-off .jelly-swimmer,body.jelly-swim-paused .jelly-swimmer{animation-p
     return { tu: tu, kq: kq };
   }
 
+  /* Hai nút mở file cho mỗi kết quả.
+     Cột `url` trong kho là `file:///G:/...` — Chrome CHẶN mở file:// từ trang
+     https, bấm sẽ không có gì xảy ra. Nên:
+       · "Mở trong Drive" dùng link tìm kiếm của Google Drive → bấm là mở được thật.
+       · "Chép đường dẫn" đưa đường dẫn máy vào bộ nhớ tạm để Anh dán vào
+         thanh địa chỉ hoặc File Explorer.
+     Dấu ⟦…⟧ là ký hiệu tạm; bộ theo dõi bên dưới đổi chúng thành link thật,
+     vì khung trò chuyện của V14 dựng chữ bằng textContent nên không nhận HTML. */
+  function nutMo(f) {
+    var drive = 'https://drive.google.com/drive/search?q=' + encodeURIComponent(f.name || '');
+    var may = f.url || '';
+    var s = '⟦MO|↗ Mở trong Drive|' + drive + '⟧';
+    if (may) s += ' ⟦CHEP|⧉ Chép đường dẫn máy|' + may + '⟧';
+    return s;
+  }
+
+  /* Ép khung trả lời ra giữa màn.
+     Đã thử đặt `transform` bằng CSS có !important, kể cả chọn theo ID —
+     mọi thuộc tính khác (left, top, width, height) đều ăn, RIÊNG transform
+     không. Vì V14 có `transition:transform .25s` trên phần tử này, mà theo
+     chuẩn CSS thì transition đứng CAO HƠN cả !important trong thứ tự ưu tiên.
+     Nên phải tắt transition rồi đặt transform thẳng vào phần tử. */
+  (function epRaGiuaMan() {
+    var d = document.getElementById('chatDrawer');
+    if (!d) return;
+    function dat() {
+      d.style.setProperty('transition', 'none', 'important');
+      d.style.setProperty('transform',
+        d.classList.contains('open') ? 'translate(-50%,-50%)' : 'translate(-50%,-46%) scale(.97)',
+        'important');
+    }
+    dat();
+    new MutationObserver(dat).observe(d, { attributes: true, attributeFilter: ['class'] });
+  })();
+
+  (function doiKyHieuThanhLink() {
+    var RE = /⟦(MO|CHEP)\|([^|⟧]+)\|([^⟧]+)⟧/g;
+    function xuLy(bong) {
+      if (!bong || bong.dataset.daDoi === '1') return;
+      var chu = bong.textContent;
+      if (chu.indexOf('⟦') < 0) return;
+      bong.dataset.daDoi = '1';
+      var m, vt = 0, manh = document.createDocumentFragment();
+      RE.lastIndex = 0;
+      while ((m = RE.exec(chu))) {
+        if (m.index > vt) manh.appendChild(document.createTextNode(chu.slice(vt, m.index)));
+        if (m[1] === 'MO') {
+          var a = document.createElement('a');
+          a.href = m[3]; a.target = '_blank'; a.rel = 'noopener';
+          a.className = 'nutTep'; a.textContent = m[2];
+          manh.appendChild(a);
+        } else {
+          var b = document.createElement('button');
+          b.type = 'button'; b.className = 'nutTep'; b.textContent = m[2];
+          b.addEventListener('click', function (duong, nut) {
+            return function () {
+              navigator.clipboard.writeText(decodeURI(duong.replace(/^file:\/\/\//, '')))
+                .then(function () { var c = nut.textContent; nut.textContent = '✓ Đã chép'; setTimeout(function () { nut.textContent = c; }, 1800); })
+                .catch(function () { nut.textContent = 'Không chép được'; });
+            };
+          }(m[3], b));
+          manh.appendChild(b);
+        }
+        vt = m.index + m[0].length;
+      }
+      if (vt < chu.length) manh.appendChild(document.createTextNode(chu.slice(vt)));
+      bong.textContent = ''; bong.appendChild(manh);
+    }
+    var kho = document.getElementById('chatMessages');
+    if (!kho) return;
+    new MutationObserver(function () {
+      kho.querySelectorAll('.assistant-bubble').forEach(xuLy);
+    }).observe(kho, { childList: true, subtree: true, characterData: true });
+  })();
+
   window.XtruongBrainBridge = window.XtruongBrainBridge || {};
   window.XtruongBrainBridge.ask = function (p) {
     var hoi = (p && p.question) || '';
@@ -901,11 +983,12 @@ body.motion-off .jelly-swimmer,body.jelly-swim-paused .jelly-swimmer{animation-p
         var rieng = String(x.f.rieng) === '1';
         d += '━━━ ' + (i + 1) + '. ' + x.f.name + '\n' + (x.f.project || 'KHÁC');
         if (rieng) {
-          d += '  ·  🔒 riêng tư\nEm chỉ thấy tên file. Nội dung giữ nguyên trên máy Anh, cố ý không đẩy lên web — đây là sổ sách, giá vốn, thông tin khách.\n\n';
+          d += '  ·  🔒 riêng tư\nEm chỉ thấy tên file. Nội dung giữ nguyên trên máy Anh, cố ý không đẩy lên web — đây là sổ sách, giá vốn, thông tin khách.\n';
         } else {
           var doan = trichDoan(x.chu, r.tu);
-          d += '\n' + (doan ? '"' + doan + '"\n\n' : 'Chưa trích được chữ từ file này (ảnh, bảng tính hoặc định dạng chưa đọc được). Em chỉ thấy tên.\n\n');
+          d += '\n' + (doan ? '"' + doan + '"\n' : 'Chưa trích được chữ từ file này (ảnh, bảng tính hoặc định dạng chưa đọc được). Em chỉ thấy tên.\n');
         }
+        d += nutMo(x.f) + '\n\n';
       });
       d += '─────\nTrích đoạn ở trên là chữ LẤY NGUYÊN từ tài liệu, em không viết lại. Cách tìm là so khớp từ khoá, chưa phải A.I đọc hiểu toàn văn rồi tóm tắt.';
       return d;
