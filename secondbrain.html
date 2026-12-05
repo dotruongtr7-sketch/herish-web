@@ -748,6 +748,20 @@ body.motion-off .jelly-swimmer,body.jelly-swim-paused .jelly-swimmer{animation-p
   background:#140a2ef2;border:1px solid #7c5cd6;color:#efe6ff;font-size:11px;padding:5px 11px;
   border-radius:8px;white-space:nowrap;pointer-events:none}
 #micBao[hidden]{display:none}
+
+/* Khung trả lời: V14 để nó trượt ra mép phải, rộng 430px — đọc kết quả dài
+   thì chật và lệch mắt. Đưa ra GIỮA màn hình, rộng gấp đôi. */
+.chat-drawer{right:auto!important;left:50%!important;top:50%!important;bottom:auto!important;
+  width:min(940px,93vw)!important;height:min(78vh,800px)!important;
+  border:1px solid #8161c9!important;border-radius:18px!important;
+  box-shadow:0 30px 90px #000b!important;
+  transform:translate(-50%,-46%) scale(.97)!important;opacity:0;pointer-events:none;
+  transition:transform .22s ease,opacity .22s ease!important}
+.chat-drawer.open{transform:translate(-50%,-50%) scale(1)!important;opacity:1;pointer-events:auto}
+/* Trích đoạn có xuống dòng và gạch phân cách — phải giữ nguyên khoảng trắng */
+.chat-messages{padding:22px 26px!important}
+.chat-messages>*{white-space:pre-wrap;line-height:1.62}
+@media (prefers-reduced-motion:reduce){.chat-drawer{transition:none!important}}
 </style>
 <script>
 /* ===== NOI-GIONG-NOI ========================================================
@@ -807,21 +821,67 @@ body.motion-off .jelly-swimmer,body.jelly-swim-paused .jelly-swimmer{animation-p
 
   /* ---------- 2. Trả lời bằng chính kho tài liệu ---------- */
   function bo(s) {
-    return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd');
+    return String(s || '').toLowerCase().normalize('NFD')
+      .replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd');
   }
+
+  /* Từ vô nghĩa phải loại, nếu không thì hỏi "check cho anh một cái file kế
+     toán" sẽ khớp cả những tài liệu chỉ vì chứa chữ "cho", "anh", "file" —
+     đúng lỗi làm sales-360-danh-gia-SKILL.md đứng trên mấy file KeToan thật. */
+  var VUNVAT = ('cho anh em minh toi ban mot cai cac nhung cua trong ngoai la co khong va voi ve den tu ra vao tren '
+    + 'duoi nay do kia ay nhe nhi ha giup tim kiem check xem lai file tep tai lieu gi nao the thi ma neu khi luc sao '
+    + 'bao nhieu hay hoac con nua xin lam duoc se bi boi vi nen hon rat qua hall series').split(' ');
+
+  function tachTu(hoi) {
+    return bo(hoi).split(/[^a-z0-9]+/)
+      .filter(function (w) { return w.length > 1 && VUNVAT.indexOf(w) < 0; });
+  }
+
+  /* So TRỌN TỪ, không so chuỗi con. Đây là chỗ dễ sai nhất: "ke" là chuỗi
+     con của "mar-ke-ting", nên tìm "kế toán" lại lòi ra tài liệu marketing. */
+  function troTu(kho, w) {
+    return new RegExp('(^|[^a-z0-9])' + w + '([^a-z0-9]|$)').test(kho);
+  }
+
+  /* Tên file viết dính nên phải tách ra trước khi so trọn từ:
+     "Cerish_PnL_ChuanKeToan.xlsx" → "cerish pnl chuan ke toan xlsx".
+     Tách cả theo dấu gạch/chấm lẫn theo chữ hoa giữa từ. */
+  function tenTach(s) {
+    return bo(String(s || '')
+      .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+      .replace(/[_\-.]+/g, ' '));
+  }
+
+  /* Trích đoạn quanh chỗ khớp, để Anh đọc được NỘI DUNG chứ không chỉ tên */
+  function trichDoan(chu, tu) {
+    if (!chu) return '';
+    var kho = bo(chu), vt = -1, i;
+    for (i = 0; i < tu.length && vt < 0; i++) vt = kho.indexOf(tu[i]);
+    if (vt < 0) vt = 0;
+    var d = Math.max(0, vt - 170), c = Math.min(chu.length, vt + 230);
+    var s = chu.slice(d, c).replace(/\s+/g, ' ').trim();
+    if (d > 0) s = '…' + s.replace(/^\S*\s/, '');
+    if (c < chu.length) s = s.replace(/\s\S*$/, '') + '…';
+    return s;
+  }
+
   function timKiem(hoi) {
-    var tu = bo(hoi).split(/[^a-z0-9]+/).filter(function (w) { return w.length > 1; });
-    if (!tu.length) return [];
+    var tu = tachTu(hoi);
+    if (!tu.length) return { tu: tu, kq: [] };
     var docs = SB.docs() || [];
-    return docs.map(function (f) {
-      var ten = bo(f.name), chu = bo(SB.ghepText(f)), d = 0;
+    var kq = docs.map(function (f) {
+      var ten = tenTach(f.name), chu = SB.ghepText(f), kho = bo(chu);
+      var d = 0, trungTen = 0, trungChu = 0;
       tu.forEach(function (w) {
-        if (ten.indexOf(w) >= 0) d += 5;                       // trúng tên thì nặng hơn
-        if (chu && chu.indexOf(w) >= 0) d += 1;
+        if (troTu(ten, w)) { d += 6; trungTen++; }
+        if (kho && troTu(kho, w)) { d += 2; trungChu++; }
       });
-      return { f: f, d: d };
+      // Khớp được NHIỀU từ khác nhau thì đáng tin hơn hẳn khớp một từ nhiều lần
+      d += (trungTen + trungChu) * (trungTen + trungChu);
+      return { f: f, d: d, chu: chu };
     }).filter(function (x) { return x.d > 0; })
-      .sort(function (a, b) { return b.d - a.d; }).slice(0, 8);
+      .sort(function (a, b) { return b.d - a.d; }).slice(0, 5);
+    return { tu: tu, kq: kq };
   }
 
   window.XtruongBrainBridge = window.XtruongBrainBridge || {};
@@ -829,14 +889,25 @@ body.motion-off .jelly-swimmer,body.jelly-swim-paused .jelly-swimmer{animation-p
     var hoi = (p && p.question) || '';
     return SB.ensureDocs().then(function (docs) {
       if (!docs.length) return 'Em chưa đọc được kho tài liệu. Anh kiểm tra token kết nối ở Trung tâm kết nối.';
-      var kq = timKiem(hoi);
-      if (!kq.length) return 'Em tìm trong ' + docs.length + ' tài liệu nhưng không thấy cái nào khớp với "' + hoi + '".\n\nLưu ý: đây là tìm theo từ khoá trong tên và nội dung tài liệu, chưa phải A.I suy luận — nên hỏi bằng từ có trong tài liệu sẽ ra kết quả tốt hơn.';
-      var d = 'Em tìm trong ' + docs.length + ' tài liệu, thấy ' + kq.length + ' cái liên quan nhất:\n\n';
+      var r = timKiem(hoi), kq = r.kq;
+      if (!r.tu.length) return 'Câu hỏi chưa có từ khoá nào để tìm. Anh thử nêu tên dự án hoặc chủ đề cụ thể.';
+      if (!kq.length) {
+        return 'Em tìm trong ' + docs.length + ' tài liệu theo từ khoá [' + r.tu.join(', ') + '] nhưng không thấy cái nào khớp.\n\n'
+          + 'Em chỉ đọc được thư mục đang đồng bộ (SECOND BRAIN - XTRUONGMKTER trên ổ G). Tài liệu nằm ở thư mục khác thì em chưa thấy.';
+      }
+      var d = 'Em tìm theo từ khoá [' + r.tu.join(', ') + '] trong ' + docs.length + ' tài liệu. '
+            + kq.length + ' cái khớp nhất:\n\n';
       kq.forEach(function (x, i) {
         var rieng = String(x.f.rieng) === '1';
-        d += (i + 1) + '. ' + x.f.name + '  ·  ' + (x.f.project || 'KHÁC') + (rieng ? '  🔒 riêng tư, nội dung chỉ có trên máy' : '') + '\n';
+        d += '━━━ ' + (i + 1) + '. ' + x.f.name + '\n' + (x.f.project || 'KHÁC');
+        if (rieng) {
+          d += '  ·  🔒 riêng tư\nEm chỉ thấy tên file. Nội dung giữ nguyên trên máy Anh, cố ý không đẩy lên web — đây là sổ sách, giá vốn, thông tin khách.\n\n';
+        } else {
+          var doan = trichDoan(x.chu, r.tu);
+          d += '\n' + (doan ? '"' + doan + '"\n\n' : 'Chưa trích được chữ từ file này (ảnh, bảng tính hoặc định dạng chưa đọc được). Em chỉ thấy tên.\n\n');
+        }
       });
-      d += '\nĐây là TÌM THEO TỪ KHOÁ trong tên và nội dung tài liệu, không phải A.I đọc hiểu rồi suy luận. Em không bịa thêm gì ngoài danh sách trên.';
+      d += '─────\nTrích đoạn ở trên là chữ LẤY NGUYÊN từ tài liệu, em không viết lại. Cách tìm là so khớp từ khoá, chưa phải A.I đọc hiểu toàn văn rồi tóm tắt.';
       return d;
     });
   };
