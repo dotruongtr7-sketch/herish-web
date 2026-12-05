@@ -667,6 +667,7 @@ body.motion-off .jelly-swimmer,body.jelly-swim-paused .jelly-swimmer{animation-p
     var hub = {}, n = 0;
     docs.forEach(function (f) { var p = f.project || 'KHÁC'; if (!hub[p]) { hub[p] = 1; n++; } });
     var coChu = docs.filter(function (f) { return SB.ghepText(f).trim(); }).length;
+    var rieng = docs.filter(function (f) { return String(f.rieng) === '1'; }).length;
 
     // Ô số trên thanh đầu. Sửa thẳng thẻ <b> thay vì thay chuỗi bằng biểu
     // thức chính quy — vừa chắc hơn, vừa không phải lo thoát dấu gạch chéo.
@@ -686,13 +687,12 @@ body.motion-off .jelly-swimmer,body.jelly-swim-paused .jelly-swimmer{animation-p
       .filter(function (e) { return /Hoạt động gần đây/.test(e.textContent); })[0];
     var the = tieu && tieu.closest('.glass-card');
     if (the) {
-      var cho = the.querySelector('.activity-item, li, p, div:not(.card-head)');
-      var dong = the.querySelectorAll('div');
-      [].forEach.call(dong, function (d) {
-        if (/Chờ kết nối dữ liệu/.test(d.textContent) && d.children.length === 0) d.textContent = 'Đã kết nối Google Sheet';
-        if (/Hoạt động thực tế sẽ hiển thị tại đây/.test(d.textContent) && d.children.length === 0)
-          d.textContent = docs.length + ' tài liệu · ' + n + ' nhánh · ' + coChu + ' đọc được chữ';
-      });
+      // Hai dòng nằm trong <strong> và <small> của .empty-recent, không phải
+      // trong <div> — bản trước quét nhầm thẻ nên không đổi được chữ nào.
+      var tieuDong = the.querySelector('.empty-recent strong');
+      var phuDong = the.querySelector('.empty-recent small');
+      if (tieuDong) tieuDong.textContent = 'Đã kết nối kho tài liệu';
+      if (phuDong) phuDong.textContent = docs.length + ' tài liệu · ' + n + ' nhánh · ' + coChu + ' đọc được chữ · ' + rieng + ' riêng tư';
       if (tt) tt.textContent = 'Số liệu đọc trực tiếp từ kho tài liệu, không phải dữ liệu mẫu';
     }
   }
