@@ -89,18 +89,22 @@ let DA = '';           // dự án đang chọn
 const slug = s => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
   .replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
 
+/* Ba dự án thật, ghi cứng tại đây. Bản trước lấy tên từ các nhánh thư mục
+   trên Drive nên ra 11 cái (GỐC, DÙNG CHUNG, HBR HOLDINGS…) — đó là thư mục
+   tài liệu, không phải dự án. Thêm dự án mới thì sửa đúng một dòng này. */
+const DU_AN = ['HERISH', 'CERISH', 'ORISH'];
+const CA_NHAN = 'BẢN THÂN';          // không phải dự án — chỗ để DNA cá nhân
+
 function duAnCo() {
-  // Lấy từ chính các nhánh tài liệu thật, cộng thêm BẢN THÂN
-  const t = {};
-  (SB.docs() || []).forEach(f => { const p = f.project || ''; if (p) t[p] = 1; });
-  KHO.forEach(r => { if (r.project) t[r.project] = 1; });
-  t['BẢN THÂN'] = 1;
-  return Object.keys(t).sort((a, b) => a.localeCompare(b, 'vi'));
+  const t = DU_AN.concat(CA_NHAN);
+  // Nếu Sheet còn dữ liệu cũ thuộc tên khác thì vẫn hiện để Anh xoá được
+  KHO.forEach(r => { if (r.project && t.indexOf(r.project) < 0) t.push(r.project); });
+  return t;
 }
 
 function veDuAn() {
   const ds = duAnCo();
-  if (!DA || ds.indexOf(DA) < 0) DA = ds.indexOf('BẢN THÂN') >= 0 ? 'BẢN THÂN' : ds[0];
+  if (!DA || ds.indexOf(DA) < 0) DA = ds[0];
   $('#duAn').innerHTML = ds.map(p => {
     const n = KHO.filter(r => r.project === p && r.kind === 'file').length;
     return `<button type="button" data-p="${SB.esc(p)}" class="${p === DA ? 'chon' : ''}">${SB.esc(p)}`
