@@ -5,12 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DNA và mục tiêu · Second Brain</title>
 <link rel="stylesheet" href="sb-kit.css">
+<style>
+/* Nút tải file cho từng ô */
+.sb-lab{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.nutTai{font:inherit;font-size:10.5px;letter-spacing:.03em;color:#b9aee0;background:#140d33;
+  border:1px solid #3a2d6b;border-radius:7px;padding:3px 9px;cursor:pointer;font-weight:400}
+.nutTai:hover{border-color:#7c5cd6;color:#efe6ff}
+.sb-in.keo{outline:2px dashed #7c5cd6;outline-offset:2px}
+.tenTep{font-size:10.5px;color:#6f61a0}
+</style>
 </head>
 <body>
 <h1>DNA và mục tiêu</h1>
 <p class="sb-sub">Nơi Anh tự viết. Đây là thứ mọi việc khác đọc trước khi làm — để nội dung, kế hoạch, báo cáo đều nói cùng một giọng.</p>
 
 <div class="sb-note">Trang này bắt đầu <b>trống hoàn toàn</b>. Em không điền sẵn chữ mẫu nào, vì DNA mà bịa thì còn tệ hơn là để trống.</div>
+<div class="sb-note">Mỗi ô có nút <b>⬆ Tải file</b> — chọn file hoặc kéo thả thẳng vào ô. Nhận <b>.md .txt .json .csv</b>.
+Hai file của Anh nằm ở <code>G:\My Drive\Brain Xtruongmkter\ABOUT ME\</code>.
+Chữ đổ vào ô là Anh sửa được trước khi lưu; file <b>.docx và .pdf chưa đọc được</b> — mở ra rồi dán tay vào.</div>
 
 <div id="tt"></div>
 <form id="f" style="display:none">
@@ -52,6 +64,56 @@ if (!SB.token()) {
     $('#st').textContent = co ? 'Đã có nội dung, sửa rồi bấm Lưu.' : 'Chưa có gì. Viết được tới đâu lưu tới đó.';
   });
 }
+
+/* ---- Tải file vào từng ô -------------------------------------------------
+   Đọc thẳng trong trình duyệt, không gửi file đi đâu cả. Chữ đổ vào ô rồi
+   Anh sửa, bấm Lưu mới lên Sheet — giống hệt như gõ tay.
+   Chỉ nhận định dạng chữ thuần; .docx và .pdf là định dạng nén/nhị phân,
+   đọc được thì phải kéo thêm thư viện, nên em báo rõ thay vì đọc ra chữ rác. */
+const NHAN = '.md,.markdown,.txt,.json,.csv,text/plain,text/markdown';
+
+function dayChu(o, chu, ten) {
+  chu = String(chu).replace(/\r\n/g, '\n').trim();
+  if (!chu) return;
+  o.value = o.value.trim() ? o.value.trim() + '\n\n' + chu : chu;
+  o.dispatchEvent(new Event('input', { bubbles: true }));
+  const n = o.closest('form').querySelector('[data-ten="' + o.id + '"]');
+  if (n) n.textContent = ten + ' · ' + chu.length.toLocaleString('vi-VN') + ' ký tự';
+}
+
+function docTep(o, tep) {
+  if (!tep) return;
+  if (/\.(docx?|pdf|xlsx?|pptx?)$/i.test(tep.name)) {
+    const n = o.closest('form').querySelector('[data-ten="' + o.id + '"]');
+    if (n) n.textContent = 'Chưa đọc được ' + tep.name.split('.').pop().toUpperCase() + ' — mở file rồi dán tay vào';
+    return;
+  }
+  const r = new FileReader();
+  r.onload = () => dayChu(o, r.result, tep.name);
+  r.onerror = () => { const n = o.closest('form').querySelector('[data-ten="' + o.id + '"]'); if (n) n.textContent = 'Không đọc được file'; };
+  r.readAsText(tep, 'utf-8');
+}
+
+F.forEach(k => {
+  const o = $('#' + k), nhan = document.querySelector('label[for="' + k + '"]');
+  if (!o || !nhan) return;
+
+  const inp = document.createElement('input');
+  inp.type = 'file'; inp.accept = NHAN; inp.hidden = true;
+  const nut = document.createElement('button');
+  nut.type = 'button'; nut.className = 'nutTai'; nut.textContent = '⬆ Tải file';
+  const ten = document.createElement('span');
+  ten.className = 'tenTep'; ten.dataset.ten = k;
+
+  nut.addEventListener('click', () => inp.click());
+  inp.addEventListener('change', () => { docTep(o, inp.files[0]); inp.value = ''; });
+  nhan.appendChild(nut); nhan.appendChild(ten); nhan.appendChild(inp);
+
+  // Kéo thả thẳng vào ô
+  ['dragenter', 'dragover'].forEach(s => o.addEventListener(s, e => { e.preventDefault(); o.classList.add('keo'); }));
+  ['dragleave', 'drop'].forEach(s => o.addEventListener(s, e => { e.preventDefault(); o.classList.remove('keo'); }));
+  o.addEventListener('drop', e => { if (e.dataTransfer.files[0]) docTep(o, e.dataTransfer.files[0]); });
+});
 
 $('#f').onsubmit = e => {
   e.preventDefault();
