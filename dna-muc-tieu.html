@@ -7,12 +7,14 @@
 <link rel="stylesheet" href="sb-kit.css">
 <style>
 /* Nút tải file cho từng ô */
-.sb-lab{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.nutTai{font:inherit;font-size:10.5px;letter-spacing:.03em;color:#b9aee0;background:#140d33;
-  border:1px solid #3a2d6b;border-radius:7px;padding:3px 9px;cursor:pointer;font-weight:400}
-.nutTai:hover{border-color:#7c5cd6;color:#efe6ff}
-.sb-in.keo{outline:2px dashed #7c5cd6;outline-offset:2px}
-.tenTep{font-size:10.5px;color:#6f61a0}
+/* Một ô tải tổng đặt trên đầu biểu mẫu */
+.hopTai{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 20px;
+  padding:12px 14px;border:1px dashed #3a2d6b;border-radius:11px;background:#0d0a26}
+.hopTai.keo{border-color:#7c5cd6;background:#140d33}
+.nutTai{font:inherit;font-size:12px;letter-spacing:.03em;color:#e6ddff;background:#241a52;
+  border:1px solid #4a3a85;border-radius:8px;padding:7px 14px;cursor:pointer;font-weight:600;flex:0 0 auto}
+.nutTai:hover{border-color:#a17aff;background:#2f2168}
+.tenTep{font-size:11px;color:#8a7cc0;line-height:1.5}
 </style>
 </head>
 <body>
@@ -20,9 +22,10 @@
 <p class="sb-sub">Nơi Anh tự viết. Đây là thứ mọi việc khác đọc trước khi làm — để nội dung, kế hoạch, báo cáo đều nói cùng một giọng.</p>
 
 <div class="sb-note">Trang này bắt đầu <b>trống hoàn toàn</b>. Em không điền sẵn chữ mẫu nào, vì DNA mà bịa thì còn tệ hơn là để trống.</div>
-<div class="sb-note">Mỗi ô có nút <b>⬆ Tải file</b> — chọn file hoặc kéo thả thẳng vào ô. Nhận <b>.md .txt .json .csv</b>.
-Hai file của Anh nằm ở <code>G:\My Drive\Brain Xtruongmkter\ABOUT ME\</code>.
-Chữ đổ vào ô là Anh sửa được trước khi lưu; file <b>.docx và .pdf chưa đọc được</b> — mở ra rồi dán tay vào.</div>
+<div class="sb-note">Có <b>một nút tải tổng</b> ở đầu biểu mẫu — chọn nhiều file một lúc cũng được.
+Em đọc file, cắt theo đầu mục <code>##</code> rồi tự xếp từng phần vào đúng ô.
+Phần nào không chắc thuộc ô nào thì em <b>bỏ qua</b> chứ không đoán bừa.
+File của Anh nằm ở <code>G:\My Drive\Brain Xtruongmkter\ABOUT ME\</code>. Nhận <b>.md</b> và <b>.txt</b>.</div>
 
 <div id="tt"></div>
 <form id="f" style="display:none">
@@ -65,55 +68,116 @@ if (!SB.token()) {
   });
 }
 
-/* ---- Tải file vào từng ô -------------------------------------------------
-   Đọc thẳng trong trình duyệt, không gửi file đi đâu cả. Chữ đổ vào ô rồi
-   Anh sửa, bấm Lưu mới lên Sheet — giống hệt như gõ tay.
-   Chỉ nhận định dạng chữ thuần; .docx và .pdf là định dạng nén/nhị phân,
-   đọc được thì phải kéo thêm thư viện, nên em báo rõ thay vì đọc ra chữ rác. */
-const NHAN = '.md,.markdown,.txt,.json,.csv,text/plain,text/markdown';
+/* ---- MỘT nút tải tổng, tự chia nội dung vào đúng ô --------------------
+   Tải từng ô là vô nghĩa: file 01_ABOUT_ME.md đã chứa sẵn cả phần "mình là
+   ai", "giọng văn" lẫn "ranh giới". Nên đọc cả file, cắt theo đầu mục `##`
+   rồi xếp từng phần vào ô hợp nhất.
+   Đọc hoàn toàn trong trình duyệt, không gửi file đi đâu. Chữ vào ô là Anh
+   sửa được, bấm Lưu mới ghi lên Sheet. */
+const NHAN = '.md,.markdown,.txt,text/plain,text/markdown';
 
-function dayChu(o, chu, ten) {
-  chu = String(chu).replace(/\r\n/g, '\n').trim();
-  if (!chu) return;
-  o.value = o.value.trim() ? o.value.trim() + '\n\n' + chu : chu;
-  o.dispatchEvent(new Event('input', { bubbles: true }));
-  const n = o.closest('form').querySelector('[data-ten="' + o.id + '"]');
-  if (n) n.textContent = ten + ' · ' + chu.length.toLocaleString('vi-VN') + ' ký tự';
+const LUAT = [
+  { o: 'x1', tu: ['thong tin co ban', 'vai tro', 'ho ten', 'xung ho', 'chuc vu', 'chuyen mon', 'su menh ca nhan', 'muc tieu lon', 'dinh vi', 'positioning', 'origin story', 'ly do ton tai', 'ca tinh', 'so thich'] },
+  { o: 'x2', tu: ['doi tuong phuc vu', 'phuc vu ai', 'khach hang', 'avatar', 'khach muc tieu', 'noi dau', 'pain point', 'khat khao'] },
+  { o: 'x3', tu: ['phong cach giao tiep', 'giong van', 'tong giong', 'tone of voice', 'giong thuong hieu', 'tu ngu', 'cach viet', 'van hoa', 'ngon ngu noi bo', 'keywords'] },
+  { o: 'x4', tu: ['ranh gioi', 'khong duoc lam', 'khong bao gio lam', 'cam dung', 'tuyet doi khong', 'disqualifying', 'anti-positioning', 'khong phuc vu ai', 'khong phai la gi', 'nguyen tac'] },
+  { o: 'x5', tu: ['muc tieu', 'nam toi', 'noi muon den', 'tam nhin', 'vision', 'chien luoc', 'canh bac'] },
+];
+
+const bo = s => String(s || '').toLowerCase().normalize('NFD')
+  .replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd');
+
+/* Cắt file theo đầu mục `##` (giữ `###` nằm trong phần của nó) */
+function catPhan(chu) {
+  const dong = chu.replace(/\r\n/g, '\n').split('\n');
+  const phan = []; let hien = null;
+  dong.forEach(d => {
+    const m = d.match(/^##\s+(.*)$/);
+    if (m) { hien = { tieu: m[1].trim(), than: [] }; phan.push(hien); }
+    else if (hien) hien.than.push(d);
+  });
+  return phan.filter(p => p.than.join('\n').trim());
 }
 
-function docTep(o, tep) {
-  if (!tep) return;
-  if (/\.(docx?|pdf|xlsx?|pptx?)$/i.test(tep.name)) {
-    const n = o.closest('form').querySelector('[data-ten="' + o.id + '"]');
-    if (n) n.textContent = 'Chưa đọc được ' + tep.name.split('.').pop().toUpperCase() + ' — mở file rồi dán tay vào';
-    return;
+function xepO(tieu) {
+  const t = bo(tieu);
+  let tot = null, diem = 0;
+  LUAT.forEach(l => {
+    let d = 0;
+    l.tu.forEach(w => { if (t.indexOf(w) >= 0) d += w.length; });   // cụm dài khớp thì chắc hơn
+    if (d > diem) { diem = d; tot = l.o; }
+  });
+  return tot;
+}
+
+function nhetVao(gom, tep, chu) {
+  const phan = catPhan(chu);
+  const ghi = [];
+  if (!phan.length) {                                   // file không có đầu mục thì để nguyên vào ô 1
+    gom.x1 = (gom.x1 || []).concat('【' + tep + '】\n' + chu.trim());
+    return [{ o: 'x1', tieu: '(cả file, không có đầu mục)' }];
   }
-  const r = new FileReader();
-  r.onload = () => dayChu(o, r.result, tep.name);
-  r.onerror = () => { const n = o.closest('form').querySelector('[data-ten="' + o.id + '"]'); if (n) n.textContent = 'Không đọc được file'; };
-  r.readAsText(tep, 'utf-8');
+  phan.forEach(p => {
+    const o = xepO(p.tieu);
+    if (!o) return;                                     // không chắc thì BỎ QUA, không đoán bừa
+    (gom[o] = gom[o] || []).push('【' + tep + ' · ' + p.tieu + '】\n' + p.than.join('\n').trim());
+    ghi.push({ o: o, tieu: p.tieu });
+  });
+  return ghi;
 }
 
-F.forEach(k => {
-  const o = $('#' + k), nhan = document.querySelector('label[for="' + k + '"]');
-  if (!o || !nhan) return;
+const TEN_O = { x1: 'Mình là ai', x2: 'Khách của mình là ai', x3: 'Giọng nói thương hiệu',
+                x4: 'Lằn ranh', x5: 'Mục tiêu quý này' };
 
+function docNhieuTep(ds) {
+  const tep = Array.from(ds || []).filter(Boolean);
+  if (!tep.length) return;
+  const bao = $('#baoTai');
+  const boQua = tep.filter(t => /\.(docx?|pdf|xlsx?|pptx?)$/i.test(t.name));
+  const doc = tep.filter(t => !/\.(docx?|pdf|xlsx?|pptx?)$/i.test(t.name));
+  bao.textContent = 'Đang đọc ' + doc.length + ' file…';
+
+  Promise.all(doc.map(t => new Promise(res => {
+    const r = new FileReader();
+    r.onload = () => res({ ten: t.name, chu: String(r.result) });
+    r.onerror = () => res(null);
+    r.readAsText(t, 'utf-8');
+  }))).then(kq => {
+    const gom = {}, ghi = [];
+    kq.filter(Boolean).forEach(x => { nhetVao(gom, x.ten, x.chu).forEach(g => ghi.push(g)); });
+
+    F.forEach(k => {
+      if (!gom[k]) return;
+      const o = $('#' + k), them = gom[k].join('\n\n');
+      o.value = o.value.trim() ? o.value.trim() + '\n\n' + them : them;
+    });
+
+    const dem = {};
+    ghi.forEach(g => { dem[g.o] = (dem[g.o] || 0) + 1; });
+    let s = kq.filter(Boolean).length + ' file đã đọc. ';
+    s += ghi.length ? 'Điền vào: ' + Object.keys(dem).map(k => TEN_O[k] + ' (' + dem[k] + ' phần)').join(' · ')
+                    : 'Không nhận ra phần nào khớp với 5 ô — em không đoán bừa, Anh dán tay vào.';
+    if (boQua.length) s += '  ·  Bỏ qua ' + boQua.length + ' file .docx/.pdf (chưa đọc được định dạng nén).';
+    bao.textContent = s;
+  });
+}
+
+(function dungNutTai() {
+  const hop = document.createElement('div');
+  hop.className = 'hopTai';
+  hop.innerHTML = '<button type="button" class="nutTai" id="nutTaiTong">⬆ Tải file DNA lên</button>'
+    + '<span class="tenTep" id="baoTai">Chọn file hoặc kéo thả vào đây. Nhận .md và .txt, chọn được nhiều file một lúc.</span>';
   const inp = document.createElement('input');
-  inp.type = 'file'; inp.accept = NHAN; inp.hidden = true;
-  const nut = document.createElement('button');
-  nut.type = 'button'; nut.className = 'nutTai'; nut.textContent = '⬆ Tải file';
-  const ten = document.createElement('span');
-  ten.className = 'tenTep'; ten.dataset.ten = k;
+  inp.type = 'file'; inp.accept = NHAN; inp.multiple = true; inp.hidden = true;
+  hop.appendChild(inp);
+  $('#f').insertBefore(hop, $('#f').firstChild);
 
-  nut.addEventListener('click', () => inp.click());
-  inp.addEventListener('change', () => { docTep(o, inp.files[0]); inp.value = ''; });
-  nhan.appendChild(nut); nhan.appendChild(ten); nhan.appendChild(inp);
-
-  // Kéo thả thẳng vào ô
-  ['dragenter', 'dragover'].forEach(s => o.addEventListener(s, e => { e.preventDefault(); o.classList.add('keo'); }));
-  ['dragleave', 'drop'].forEach(s => o.addEventListener(s, e => { e.preventDefault(); o.classList.remove('keo'); }));
-  o.addEventListener('drop', e => { if (e.dataTransfer.files[0]) docTep(o, e.dataTransfer.files[0]); });
-});
+  $('#nutTaiTong').addEventListener('click', () => inp.click());
+  inp.addEventListener('change', () => { docNhieuTep(inp.files); inp.value = ''; });
+  ['dragenter', 'dragover'].forEach(s => hop.addEventListener(s, e => { e.preventDefault(); hop.classList.add('keo'); }));
+  ['dragleave', 'drop'].forEach(s => hop.addEventListener(s, e => { e.preventDefault(); hop.classList.remove('keo'); }));
+  hop.addEventListener('drop', e => docNhieuTep(e.dataTransfer.files));
+})();
 
 $('#f').onsubmit = e => {
   e.preventDefault();
