@@ -733,4 +733,113 @@ body.motion-off .jelly-swimmer,body.jelly-swim-paused .jelly-swimmer{animation-p
   }).catch(function () { /* im lặng: thà để '—' còn hơn hiện số sai */ });
 })();
 </script>
+
+<style>
+/* Nút thu âm trong thanh hỏi */
+#nutMic{width:34px;height:34px;flex:0 0 auto;border-radius:50%;border:1px solid rgba(146,125,245,.45);
+  background:rgba(28,28,79,.6);color:#c3b4ff;display:grid;place-items:center;cursor:pointer;
+  transition:background .15s,border-color .15s,color .15s;margin-right:4px}
+#nutMic:hover{border-color:#a17aff;color:#efe6ff}
+#nutMic[hidden]{display:none}
+#nutMic.dangNghe{background:#d8345f;border-color:#ff6f8d;color:#fff;animation:micDap 1.1s ease-in-out infinite}
+@keyframes micDap{0%,100%{box-shadow:0 0 0 0 rgba(216,52,95,.55)}50%{box-shadow:0 0 0 7px rgba(216,52,95,0)}}
+@media (prefers-reduced-motion:reduce){#nutMic.dangNghe{animation:none}}
+#micBao{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);margin-bottom:8px;
+  background:#140a2ef2;border:1px solid #7c5cd6;color:#efe6ff;font-size:11px;padding:5px 11px;
+  border-radius:8px;white-space:nowrap;pointer-events:none}
+#micBao[hidden]{display:none}
+</style>
+<script>
+/* ===== NOI-GIONG-NOI ========================================================
+   1. Nút micro: Anh nói → chữ hiện dần vào ô, Anh sửa tay rồi mới bấm Enter.
+      KHÔNG tự gửi — đúng như Anh dặn.
+   2. Cắm chỗ trống `XtruongBrainBridge.ask` mà V14 để sẵn, bằng phép tìm trong
+      258 tài liệu thật. Đây là TÌM THEO TỪ KHOÁ, không phải A.I suy luận —
+      câu trả lời nói rõ điều đó để Anh không hiểu nhầm. */
+(function () {
+  'use strict';
+  var o = document.getElementById('askInput'), form = document.getElementById('askForm');
+  if (!o || !form) return;
+
+  /* ---------- 1. Thu âm ---------- */
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var mic = document.createElement('button');
+  mic.id = 'nutMic'; mic.type = 'button';
+  mic.setAttribute('aria-label', 'Nói để nhập câu hỏi');
+  mic.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1"/><path d="M12 19v3"/></svg>';
+  form.insertBefore(mic, form.querySelector('kbd') || form.lastElementChild);
+
+  if (!SR) { mic.hidden = true; return; }          // trình duyệt không hỗ trợ thì giấu nút
+
+  var bao = document.createElement('div');
+  bao.id = 'micBao'; bao.hidden = true; form.appendChild(bao);
+  function noi(s, giay) {
+    bao.textContent = s; bao.hidden = false;
+    clearTimeout(noi._t); if (giay) noi._t = setTimeout(function () { bao.hidden = true; }, giay * 1000);
+  }
+
+  var rec = new SR(), dangNghe = false, chotXong = '';
+  rec.lang = 'vi-VN'; rec.interimResults = true; rec.continuous = true;
+
+  rec.onstart = function () { dangNghe = true; mic.classList.add('dangNghe'); chotXong = o.value ? o.value + ' ' : ''; noi('Đang nghe… nói xong bấm micro để dừng'); };
+  rec.onresult = function (ev) {
+    var dangDoan = '';
+    for (var i = ev.resultIndex; i < ev.results.length; i++) {
+      var t = ev.results[i][0].transcript;
+      if (ev.results[i].isFinal) chotXong += t + ' '; else dangDoan += t;
+    }
+    o.value = (chotXong + dangDoan).replace(/\s+/g, ' ').trimStart();
+  };
+  rec.onerror = function (e) {
+    mic.classList.remove('dangNghe'); dangNghe = false;
+    noi(e.error === 'not-allowed' ? 'Trình duyệt chưa được cấp quyền micro'
+      : e.error === 'no-speech' ? 'Không nghe thấy gì' : 'Lỗi thu âm: ' + e.error, 4);
+  };
+  rec.onend = function () {
+    dangNghe = false; mic.classList.remove('dangNghe');
+    if (o.value.trim()) { noi('Sửa lại nếu cần rồi bấm Enter', 4); o.focus(); }
+    else bao.hidden = true;
+  };
+  mic.addEventListener('click', function () {
+    if (dangNghe) { rec.stop(); return; }
+    try { rec.start(); } catch (e) { noi('Chưa khởi động được micro', 4); }
+  });
+
+  /* ---------- 2. Trả lời bằng chính kho tài liệu ---------- */
+  function bo(s) {
+    return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd');
+  }
+  function timKiem(hoi) {
+    var tu = bo(hoi).split(/[^a-z0-9]+/).filter(function (w) { return w.length > 1; });
+    if (!tu.length) return [];
+    var docs = SB.docs() || [];
+    return docs.map(function (f) {
+      var ten = bo(f.name), chu = bo(SB.ghepText(f)), d = 0;
+      tu.forEach(function (w) {
+        if (ten.indexOf(w) >= 0) d += 5;                       // trúng tên thì nặng hơn
+        if (chu && chu.indexOf(w) >= 0) d += 1;
+      });
+      return { f: f, d: d };
+    }).filter(function (x) { return x.d > 0; })
+      .sort(function (a, b) { return b.d - a.d; }).slice(0, 8);
+  }
+
+  window.XtruongBrainBridge = window.XtruongBrainBridge || {};
+  window.XtruongBrainBridge.ask = function (p) {
+    var hoi = (p && p.question) || '';
+    return SB.ensureDocs().then(function (docs) {
+      if (!docs.length) return 'Em chưa đọc được kho tài liệu. Anh kiểm tra token kết nối ở Trung tâm kết nối.';
+      var kq = timKiem(hoi);
+      if (!kq.length) return 'Em tìm trong ' + docs.length + ' tài liệu nhưng không thấy cái nào khớp với "' + hoi + '".\n\nLưu ý: đây là tìm theo từ khoá trong tên và nội dung tài liệu, chưa phải A.I suy luận — nên hỏi bằng từ có trong tài liệu sẽ ra kết quả tốt hơn.';
+      var d = 'Em tìm trong ' + docs.length + ' tài liệu, thấy ' + kq.length + ' cái liên quan nhất:\n\n';
+      kq.forEach(function (x, i) {
+        var rieng = String(x.f.rieng) === '1';
+        d += (i + 1) + '. ' + x.f.name + '  ·  ' + (x.f.project || 'KHÁC') + (rieng ? '  🔒 riêng tư, nội dung chỉ có trên máy' : '') + '\n';
+      });
+      d += '\nĐây là TÌM THEO TỪ KHOÁ trong tên và nội dung tài liệu, không phải A.I đọc hiểu rồi suy luận. Em không bịa thêm gì ngoài danh sách trên.';
+      return d;
+    });
+  };
+})();
+</script>
 </body></html>
