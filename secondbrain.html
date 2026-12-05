@@ -613,8 +613,10 @@ body.motion-off .jelly-swimmer,body.jelly-swim-paused .jelly-swimmer{animation-p
    Nguyên tắc: tải lỗi thì ĐỂ NGUYÊN dấu '—', tuyệt đối không bịa số. */
 (function () {
   'use strict';
+  /* 'Sứa tri thức' KHÔNG có trong bảng này: nó chính là trang chủ, không mở
+     trang riêng nữa. Mã gốc của V14 vốn đã coi 'Trang chủ' và 'Sứa tri thức'
+     là một (biến `home`), nên bỏ khỏi bảng là tự khớp. */
   var TRANG = {
-    'Sứa tri thức': 'sua-tri-thuc.html',
     'DNA và mục tiêu': 'dna-muc-tieu.html',
     'Hồ tri thức': 'ho-tri-thuc.html',
     'Kho skill': 'kho-skill.html',
@@ -656,7 +658,8 @@ body.motion-off .jelly-swimmer,body.jelly-swim-paused .jelly-swimmer{animation-p
     if (!b) return;
     var ten = b.dataset.page;
     nav.querySelectorAll('button').forEach(function (x) { x.classList.toggle('selected', x === b); });
-    if (ten === 'Trang chủ') { dongTrang(); return; }           // để V14 tự lo trang chủ
+    // Trang chủ và Sứa tri thức là một — đóng khung nhúng, để V14 hiện con sứa
+    if (ten === 'Trang chủ' || ten === 'Sứa tri thức') { dongTrang(); return; }
     if (TRANG[ten]) { ev.stopPropagation(); ev.preventDefault(); moTrang(ten); }
   }, true);
 
@@ -696,6 +699,28 @@ body.motion-off .jelly-swimmer,body.jelly-swim-paused .jelly-swimmer{animation-p
       if (tt) tt.textContent = 'Số liệu đọc trực tiếp từ kho tài liệu, không phải dữ liệu mẫu';
     }
   }
+
+  /* --- Gỡ nét cắt dọc trên trang chủ -------------------------------------
+     Ảnh Ngân Hà và con sứa vốn nằm CHUNG khung .art. Khung đó phải thu vừa
+     chiều cao để không cắt đầu sứa, nên chỉ rộng ~1400 trong vùng 1692 —
+     lòi ra hơn 290px nền gradient khác màu hai bên, thành đường cắt dọc.
+     Tách đôi: nền phủ kín cả vùng (cắt mép nền thì không ai thấy), còn con
+     sứa vẫn vừa khung nên không mất đầu. */
+  (function tachNen() {
+    var art = document.getElementById('art'), scene = document.getElementById('scene');
+    if (!art || !scene) return;
+    var anh = art.querySelector('.art-image');
+    if (!anh) return;
+    anh.classList.add('nen-phu-kin');
+    scene.insertBefore(anh, scene.firstChild);        // đưa nền ra ngoài khung sứa
+    var css = document.createElement('style');
+    css.textContent =
+      '.scene > .nen-phu-kin{position:absolute!important;inset:0!important;' +
+      'width:100%!important;height:100%!important;object-fit:cover!important;' +
+      'z-index:0!important;transform:none!important;animation:none!important}' +
+      '.art{background:transparent!important}';
+    document.head.appendChild(css);
+  })();
 
   Promise.all([
     SB.ensureDocs(),
