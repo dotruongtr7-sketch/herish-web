@@ -650,6 +650,26 @@ body.motion-off .jelly-swimmer,body.jelly-swim-paused .jelly-swimmer{animation-p
   }
   function dongTrang() { khung.style.display = 'none'; khung.removeAttribute('src'); }
 
+  /* Ghi trang đang mở vào địa chỉ (#ho-tri-thuc) để F5 còn ở nguyên chỗ cũ,
+     và để nút Lùi/Tiến của trình duyệt chạy đúng. V14 không dùng hash cho
+     việc gì nên không đụng nhau. */
+  var KHONG_DAU = function (s) {
+    return String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+      .replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  };
+  var TEN_THEO_SLUG = {};
+  Object.keys(TRANG).forEach(function (t) { TEN_THEO_SLUG[KHONG_DAU(t)] = t; });
+
+  function datHash(ten) {
+    var h = ten ? '#' + KHONG_DAU(ten) : ' ';
+    if (location.hash !== (ten ? h : '')) history.replaceState(null, '', ten ? h : location.pathname + location.search);
+  }
+
+  function chonNut(ten) {
+    var b = nav && nav.querySelector('button[data-page="' + ten + '"]');
+    if (b) nav.querySelectorAll('button').forEach(function (x) { x.classList.toggle('selected', x === b); });
+  }
+
   // Bắt ở pha BẮT (capture) để chặn trước trình xử lý sẵn có của V14,
   // vốn chỉ hiện trang minh hoạ 'TRANG MINH HOẠ' chứ không mở gì.
   var nav = document.getElementById('mainNav');
@@ -659,9 +679,17 @@ body.motion-off .jelly-swimmer,body.jelly-swim-paused .jelly-swimmer{animation-p
     var ten = b.dataset.page;
     nav.querySelectorAll('button').forEach(function (x) { x.classList.toggle('selected', x === b); });
     // Trang chủ và Sứa tri thức là một — đóng khung nhúng, để V14 hiện con sứa
-    if (ten === 'Trang chủ' || ten === 'Sứa tri thức') { dongTrang(); return; }
-    if (TRANG[ten]) { ev.stopPropagation(); ev.preventDefault(); moTrang(ten); }
+    if (ten === 'Trang chủ' || ten === 'Sứa tri thức') { dongTrang(); datHash(''); return; }
+    if (TRANG[ten]) { ev.stopPropagation(); ev.preventDefault(); moTrang(ten); datHash(ten); }
   }, true);
+
+  function theoHash() {
+    var ten = TEN_THEO_SLUG[(location.hash || '').replace(/^#/, '')];
+    if (ten) { moTrang(ten); chonNut(ten); }
+    else { dongTrang(); chonNut('Trang chủ'); }
+  }
+  addEventListener('hashchange', theoHash);
+  theoHash();          // khôi phục ngay khi tải trang → F5 vẫn ở nguyên trang cũ
 
   /* --- đổ số thật --- */
   function dat(el, so) { if (el && so != null) el.textContent = String(so); }
