@@ -17,7 +17,11 @@
 <div class="sb-bar" id="bar"></div>
 <div id="out"><div class="sb-empty"><b>Đang tải…</b></div></div>
 
+<h2 class="sb-lab" style="margin:26px 0 10px">Tài liệu Anh tự tải lên</h2>
+<div id="khoTep"></div>
+
 <script src="sb-kit.js"></script>
+<script src="sb-tai-len.js"></script>
 <script>
 const $ = s => document.querySelector(s);
 let ALL = [], hub = 'all', q = '';
@@ -73,6 +77,14 @@ SB.ensureDocs().then(d => {
   }
   veBar(); ve();
 });
+</script>
+
+<script>
+/* Khối tải file dùng chung — xem sb-tai-len.js. Mỗi file một dòng trên
+   Sheet, nội dung dài tự chẻ cột, nên không vướng giới hạn 50.000 ký tự. */
+if (SB.token()) SB.taiLen({ noi: "#khoTep", bang: "tep_tri_thuc" });
+else document.querySelector("#khoTep").innerHTML =
+  SB.trong("Chưa kết nối Google Sheet", "Nhập token ở trang chính rồi quay lại để tải file lên.");
 </script>
 </body>
 </html>

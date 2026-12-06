@@ -42,3 +42,39 @@ textarea.sb-in{min-height:110px;resize:vertical}
   font-size:11px;color:#f0c88d;line-height:1.65;margin-bottom:14px}
 .sb-ok{padding:9px 11px;background:#07291f;border-left:2px solid #19d2b9;border-radius:0 6px 6px 0;
   font-size:11px;color:#7fe6cf;line-height:1.65;margin-bottom:14px}
+
+/* ---- Khối tải file dùng chung (sb-tai-len.js) ---- */
+.tl-nhom{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.tl-nhom button{font:inherit;font-size:12px;letter-spacing:.04em;color:#b9aee0;background:#0d0a26;
+  border:1px solid #2e2560;border-radius:999px;padding:7px 15px;cursor:pointer}
+.tl-nhom button:hover{border-color:#7c5cd6;color:#efe6ff}
+.tl-nhom button.chon{background:#6d4ecf;border-color:#8b5cf6;color:#fff;font-weight:600}
+.tl-nhom .so{opacity:.65;font-size:10.5px;margin-left:5px}
+
+.tl-hop{display:flex;align-items:center;gap:13px;flex-wrap:wrap;margin:0 0 14px;padding:14px;
+  border:1px dashed #3a2d6b;border-radius:12px;background:#0d0a26}
+.tl-hop.keo{border-color:#7c5cd6;background:#150e38}
+.tl-nut{font:inherit;font-size:12.5px;color:#e6ddff;background:#241a52;border:1px solid #4a3a85;
+  border-radius:9px;padding:8px 16px;cursor:pointer;font-weight:600;flex:0 0 auto}
+.tl-nut:hover{border-color:#a17aff;background:#2f2168}
+.tl-phu{font-size:11px;color:#8a7cc0;line-height:1.55;flex:1;min-width:210px}
+
+.tl-ds{list-style:none;padding:0;margin:0 0 12px;display:flex;flex-direction:column;gap:8px}
+.tl-ds li{display:flex;align-items:center;gap:11px;padding:11px 13px;background:#0b0922;
+  border:1px solid #241c4e;border-radius:10px;font-size:12px}
+.tl-ds .tl-ten{flex:1;color:#e2daff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tl-ds .tl-meta{font-size:10.5px;color:#7a6ba8;white-space:nowrap}
+.tl-ds button{font:inherit;font-size:10.5px;color:#b9aee0;background:#171040;border:1px solid #3a2d6b;
+  border-radius:6px;padding:4px 9px;cursor:pointer}
+.tl-ds button:hover{border-color:#7c5cd6;color:#fff}
+.tl-ds button.xoa:hover{border-color:#d8345f;color:#ff9db3}
+.tl-trong{color:#6f61a0;font-size:12px;padding:14px 2px}
+.tl-xem{white-space:pre-wrap;font-size:11.5px;line-height:1.6;color:#b9aee0;background:#08071a;
+  border:1px solid #241c4e;border-top:0;border-radius:0 0 10px 10px;padding:13px;
+  max-height:320px;overflow:auto;margin:-8px 0 0}
+.tl-bar{display:flex;align-items:center;gap:12px;margin:0 0 22px}
+.tl-luu{font:inherit;font-size:12.5px;font-weight:600;color:#fff;background:#6d4ecf;
+  border:1px solid #8b5cf6;border-radius:9px;padding:8px 18px;cursor:pointer}
+.tl-luu:hover{background:#7d5ce0}
+.tl-luu:disabled{opacity:.55;cursor:default}
+.tl-st{font-size:11px;color:#8a7cc0}
